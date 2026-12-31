@@ -21,9 +21,8 @@ sfpool for each running thread.
 - **Portable**: Tested to run on 32 and 64 bit targets: Apple/OSX and MS/Windows, ARM and x86 as well WASM
 - **Fast**: Efficiently manages small, fixed-size memory blocks using a preallocated memory pool.
 - **Private**: The arena can use locked memory, depending on the platform and configuration. Returning a block to the arena overwrites it before relinking it.
-- **Transparent**: Supports `realloc()` for transparent transition to system alloc on big sizes.
-- **Steady**: The free list and arena address check take constant time. Overwriting a returned block takes time proportional to its capacity.
-- **Fallback**: Resorts to system `malloc()` when pool is exhausted to continue functioning.
+- **Bounded**: Each request stays within the arena. Oversized requests and exhaustion return NULL.
+- **Steady**: The free list and live-block check take constant time. Overwriting a returned block takes time proportional to its capacity.
 
 ## Intended use case
 
@@ -54,12 +53,40 @@ program.
 
 ### High Level API
 
-The main entry point is the [🌊 High Level API documented
-here](https://dyne.org/sailfish-pool/group__sfpool.html) and
-constituted by init/teardown functions initalizing an sfpool context
-and malloc/free/realloc functions for common memory operations. Also a
-function to verify if a pointer is contained in the pool and one to
-report status.
+The [high-level API](https://dyne.org/sailfish-pool/group__sfpool.html)
+includes `sfpool_init`, `sfpool_teardown`, `sfpool_malloc`, `sfpool_free`,
+`sfpool_realloc`, `sfpool_contains` and `sfpool_status`.
+
+Check that `sfpool_init` returns a nonzero payload size before using the pool.
+Choose a power-of-two block size at least as large as a pointer and large
+enough for the largest request. Choose the block count for the peak number
+of simultaneous allocations. Each allocation occupies a whole block. The
+payload must fit within `UINT32_MAX` bytes. The backing allocation also
+includes one live bit per block, rounded up to a byte, and `ptr_align`
+bytes of alignment allowance. Keep the pool context alive until teardown
+and serialize access to each pool.
+
+`sfpool_malloc(pool, 0)` returns NULL. `sfpool_realloc(pool, NULL, size)` is
+the same as `sfpool_malloc(pool, size)`. For a live block, a zero-size resize
+returns the block to the pool and returns NULL. A nonzero resize within
+capacity keeps its address. If growth exceeds the block size, the original
+allocation and its bytes are retained. Check the returned pointer before
+replacing the original.
+
+`sfpool_free(pool, NULL)` has no effect. `sfpool_contains` accepts only the
+start address of a live block in the specified pool. Discard pointers to
+returned blocks because a reused address carries no allocation generation.
+A second teardown after the first or after failed initialization has no effect.
+
+### Migrating from heap fallback
+
+Oversized requests and exhausted pools formerly allocated from the system
+heap. Sailfish now returns NULL on these paths in debug and release builds.
+Applications that need system allocations must make that choice explicitly
+and pass each allocation to its matching allocator for resizing and release.
+Audit any code that treated `sfpool_contains` as an address-range check or
+passed system pointers to Sailfish. Increasing block size raises the memory
+reserved per allocation and the cost of returning it.
 
 ### Utilities API
 
@@ -71,15 +98,13 @@ implementations for secure allocation and free.
 
 ### Allocation ownership at the secure-release baseline
 
-The caller supplies the `sfpool_t` and keeps it alive until all allocations
-have been released. Each pool has one arena. Its free list uses the first
-pointer-sized word of each free block. A live block has a fixed capacity, and
-the pool does not record its requested size. Popping a free block leaves the
-old link word in its bytes until the caller overwrites it. The current heap
-fallback is unconditional when a request exceeds the block size or the free
-list is empty.
+These tables record behavior at the original baseline, `a1271e9`. Each pool
+had one arena and used the first pointer-sized word of each free block for
+its link. A live block had a fixed capacity and no requested-size record.
+Popping a free block left the old link word in its bytes. Oversized requests
+and exhaustion used unconditional heap fallback.
 
-| Route | Current extent, owner and failure behavior | Work needed for secure release |
+| Route | Baseline extent, owner and failure behavior | Follow-up at the baseline |
 | --- | --- | --- |
 | `sfpool_init` | Clears caller-owned state, checks the block count, minimum size, power of two and `size_t` product, then acquires `nmemb * blocksize + ptr_align` bytes via `sfutil_secalloc`. Invalid arguments and backend failure return zero. The pool retains the raw base and rounds the usable base up by at most `ptr_align - 1` bytes. | Check the addition and the range of every stored count, capacity and offset. A valid `size_t` product can still narrow into the current `uint32_t` fields or offsets. Unwind any failure after acquiring the raw buffer. |
 | In-pool allocation and return | `sfpool_malloc` pops a block when the request fits and one is free. The caller owns the live bytes. `sfpool_free` zeros the full block and restores the link, returning ownership to the free list. `sfpool_contains` reports range membership. Callers must supply the original live block base to release or resize. | Validate block identity and live state before release. Track the requested extent separately from capacity and use one release path for the two random overwrites. |
@@ -95,21 +120,16 @@ list is empty.
 | Apple | Anonymous `mmap` of the padded size. `MAP_FAILED` becomes null and the `mlock` result is ignored. | `munmap` of the raw base and padded size, with the return value unchecked |
 | Other POSIX | Anonymous `mmap` of the padded size. `MAP_LOCKED` is requested only if `getrlimit` succeeds and the padded size fits the soft limit. The limit check alone does not establish that the pages are locked. | Same `munmap` route |
 
-POSIX release recomputes the padded size from `total_bytes`, so a narrowed
-count can leave part of the original mapping behind. The standalone utility
-also relies on callers passing the same size back. The next allocator changes
-need to keep acquisition and release extents paired, check locking and release
-results as appropriate for each platform, and document what each backend
-guarantees.
+At this revision POSIX release recomputed the padded size from `total_bytes`,
+so a narrowed count could leave part of the mapping behind. The standalone
+utility relied on callers passing the same size back.
 
 #### Consumers
 
-- In Sailfish, `sfpool_test.c` covers the normal allocation, resize, return and
-  teardown paths. Its free-list check takes and returns a one-byte request
-  in the arena. `sfpool_fallback_test.c` exhausts a one-block arena with a
-  64-byte request, then checks that the next 64-byte request lives on the
-  heap and remains there after growth. The realloc OOM, zeroing and
-  multi-translation-unit fixtures cover the other focused paths.
+- The original Sailfish stress fixture covered allocation, resize, return and
+  teardown. Its free-list check took and returned a one-byte request.
+  The former fallback fixture exhausted a one-block arena, then checked that
+  the next request lived on the heap and remained there after growth.
 - At Zenroom revision `2565e0d`, `src/zenroom.c` creates Lua with the system
   allocator, creates the process-wide `ZMM` pool and then switches the Lua
   callback. `src/zen_memory.c` routes new userdata through Sailfish and
@@ -148,31 +168,43 @@ make targets returned zero after launching none of their tests.
 
 ## Quality Assurance
 
-`make check` runs the six sanitizer-backed stress cases and the fallback,
-realloc OOM, zeroing and multi-translation-unit tests. It uses the shell's
-normal exit status for each test. To add timing, pass `TIME=/usr/bin/time`
-when that executable is installed.
+`make check` runs six sanitizer-backed stress cases and focused tests for
+arena bounds, denied requests, realloc OOM, zeroing and multiple translation
+units. `make check-denial` traps system allocation, resize and free during
+pool requests in builds with and without `NDEBUG`. To add timing, pass
+`TIME=/usr/bin/time` when that executable is installed.
 
 For the standalone stress test you can also build and run it directly:
 
     gcc -Wall -Wextra -g -fsanitize=address -fsanitize=undefined -I. sfpool_test.c -o sfpool_test
     ./sfpool_test
 
-The test suite will allocate and deallocate memory in various patterns
-to simulate different usage scenarios and assert the correctness of
-the memory management.
+Each successful stress case makes 80,000 allocation attempts and 40,000
+resize attempts, matching the original stress counts. It runs in batches
+that fit the pool and selects only sizes that fit a block. The old workload
+relied on fallback for simultaneous allocations and oversized requests, so
+equal attempt counts do not make the timings directly comparable.
 
 The most useful local commands are `make sfpool_test`, `make check`,
 and `make check-lua`.
 
-Additional tests are available: `make wasm` builds and runs the
-test as a WASM binary when `EMSDK` is available and pointing to an
-Emscripten installation.
+`make wasm` builds and runs the successful stress workload and the release
+denial fixture under Node when `EMSDK` points to an Emscripten installation.
 
-`make check-lua` builds the fixture against Lua 5.4.7 and runs that release's
-upstream user-test suite with Sailfish as the allocator. The fixture prints
-its final success line after closing Lua, verifying that Lua returned all pool
-blocks, and tearing down the arena.
+`make check-lua` runs Lua 5.4.7's upstream `_U` suite, then a controlled OOM
+test. The measured suite reached 501,690 concurrent allocations and a largest
+request of 16,003,280 bytes. A single fixed-block pool would require over
+8 TB of payload. The test adapter preallocates 22 Sailfish size classes
+from 8 bytes to 16 MiB, with about 188 MiB of payload in total. All Lua
+allocations go through those pools. The adapter retains a block for in-place
+shrinks. For growth across classes it
+copies the live prefix only after acquiring the new block. On Linux the
+suite process sets its own soft memlock limit to zero so the synthetic
+workload can use many mapped arenas. The pools in that process are unlocked.
+The single-pool fixture catches an oversized request in a protected Lua call.
+Both fixtures close Lua, verify every pool block was returned, and tear down
+the arenas before reporting success. An explicit `LUA_MEM_TEST=MEM_SYSTEM`
+build runs the upstream suite as a host-allocator control.
 
 All tests are constantly verified in [continuous integration by Github
 actions](https://github.com/dyne/sailfish-pool/actions).

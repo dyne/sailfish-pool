@@ -4,7 +4,7 @@
 
 This repository is a very small, header-only C allocator.
 
-- Product: `sfpool`, a secure-ish small-block memory pool with fallback to system allocation.
+- Product: `sfpool`, a bounded small-block memory pool.
 - Primary artifact: [`sfpool.h`](/home/jrml/devel/sailfish-pool/sfpool.h)
 - Main consumers in this repo: the stress test [`sfpool_test.c`](/home/jrml/devel/sailfish-pool/sfpool_test.c) and the Lua allocator integration test [`test_lua.c`](/home/jrml/devel/sailfish-pool/test_lua.c)
 - Non-code support: [`README.md`](/home/jrml/devel/sailfish-pool/README.md), [`GNUmakefile`](/home/jrml/devel/sailfish-pool/GNUmakefile), CI workflows under [`.github/workflows`](/home/jrml/devel/sailfish-pool/.github/workflows)
@@ -44,10 +44,9 @@ Ignore downloaded Lua artifacts unless the task is about `check-lua`.
 - One `sfpool_t` owns one preallocated arena.
 - `block_size` must be a power of two.
 - The pool embeds a singly linked free list inside free blocks.
-- Allocations `<= block_size` come from the pool while free blocks remain.
-- Larger allocations, or small allocations after exhaustion, fall back to system `malloc` when `FALLBACK` is enabled.
-- `sfpool_free` decides between pool return and system `free` via pointer-range membership.
-- `sfpool_realloc` keeps in-pool pointers in place when the new size still fits; otherwise it migrates to system allocation.
+- Allocation requires a positive size within `block_size` and an available block.
+- A bitmap records live blocks. `sfpool_free` and `sfpool_contains` require the start of a live block.
+- `sfpool_realloc` keeps a live block in place when the new size fits. Failed growth leaves the block intact.
 
 This is not a general allocator replacement:
 
@@ -101,7 +100,6 @@ Pointer-size configuration is compile-time:
 These macros are enabled by default inside [`sfpool.h`](/home/jrml/devel/sailfish-pool/sfpool.h):
 
 - `SECURE_ZERO`
-- `FALLBACK`
 - `PROFILING`
 
 They materially change behavior. Do not remove or redefine them casually in downstream code without checking tests and expected stats output.
@@ -111,9 +109,9 @@ They materially change behavior. Do not remove or redefine them casually in down
 Primary local commands:
 
 - `make sfpool_test`: build the standalone stress test with sanitizers
-- `make check`: run six stress-test parameter combinations
-- `make check-lua`: download/build Lua 5.4.7, compile `test_lua`, run Lua upstream tests with `sfpool`
-- `make wasm`: build and run the WASM test through Emscripten
+- `make check`: run six stress-test parameter combinations and the focused bounds, denial and auxiliary tests
+- `make check-lua`: run the Lua 5.4.7 upstream user suite in fixed Sailfish size classes and the single-pool OOM fixture
+- `make wasm`: build and run the stress and release denial tests with Emscripten and Node
 - `make clean`
 
 CI covers:
