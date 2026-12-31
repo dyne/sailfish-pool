@@ -33,19 +33,23 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <assert.h>
+#include <errno.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #elif defined(_WIN32)
 #include <windows.h>
+#include <bcrypt.h>
 #else // lucky shot on POSIX
 // defined(__unix__) || defined(__linux__) || defined(__APPLE__) ||  defined(__DragonFly__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
 #include <unistd.h> // for geteuid to switch protected memory map
 #include <sys/resource.h>
 #include <sys/mman.h>
+#if defined(__linux__) || defined(__APPLE__) || defined(__sun)
+#include <sys/random.h>
+#endif
 #endif
 
 // Configuration
-#define SECURE_ZERO // Enable secure zeroing
 #define PROFILING // Profile most used sizes allocated
 
 #if defined(__x86_64__) || defined(_M_X64) || defined(__ppc64__) || defined(__LP64__)
@@ -82,6 +86,11 @@ typedef struct __attribute__((aligned(struct_align))) sfpool_t {
 #if !defined(__MUSL__)
 static_assert(sizeof(ptr_t) == sizeof(void*), "Unknown memory pointer size detected");
 #endif
+
+static inline uint32_t *sfpool_live_sizes(const sfpool_t *pool) {
+  return (uint32_t *)(pool->data + pool->total_bytes);
+}
+
 static inline size_t sfpool_live_index(const sfpool_t *pool, const void *ptr) {
   if (pool == NULL || pool->data == NULL || ptr == NULL) return SIZE_MAX;
   uintptr_t addr = (uintptr_t)ptr;
@@ -91,8 +100,7 @@ static inline size_t sfpool_live_index(const sfpool_t *pool, const void *ptr) {
   if (offset >= pool->total_bytes || offset % pool->block_size != 0)
     return SIZE_MAX;
   size_t index = offset / pool->block_size;
-  const uint8_t *live = pool->data + pool->total_bytes;
-  return (live[index / 8] & (1u << (index % 8))) ? index : SIZE_MAX;
+  return sfpool_live_sizes(pool)[index] != 0 ? index : SIZE_MAX;
 }
 
 #ifdef PROFILING
@@ -105,6 +113,79 @@ static inline void sfpool_record_request(sfpool_t *pool, size_t size, bool hit) 
                        ? SIZE_MAX - pool->alloc_total : size;
 }
 #endif
+
+/** @cond */
+
+static inline bool sfutil_random_fill(uint8_t *dst, size_t size) {
+#if defined(__EMSCRIPTEN__)
+  // Keep the writes in linear memory and translate host exceptions into failure.
+  return EM_ASM_INT({
+    try {
+      const start = $0 >>> 0;
+      const end = start + ($1 >>> 0);
+      if (typeof require === 'function' && typeof process === 'object' &&
+          process.versions && process.versions.node) {
+        require('node:crypto').randomFillSync(HEAPU8, start, end - start);
+      } else {
+        for (let pos = start; pos < end; pos += 65536) {
+          globalThis.crypto.getRandomValues(
+            HEAPU8.subarray(pos, Math.min(pos + 65536, end)));
+        }
+      }
+      return 1;
+    } catch (error) {
+      return 0;
+    }
+  }, dst, size) != 0;
+#else
+  while (size != 0) {
+#if defined(_WIN32)
+    ULONG count = size > 262144 ? 262144 : (ULONG)size;
+    if (BCryptGenRandom(NULL, dst, count, BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0)
+      return false;
+#elif defined(__linux__)
+    size_t request = size > 262144 ? 262144 : size;
+    ssize_t count = getrandom(dst, request, GRND_NONBLOCK);
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) return false;
+#else
+    size_t count = size > 256 ? 256 : size;
+    if (getentropy(dst, count) != 0) {
+      if (errno == EINTR) continue;
+      return false;
+    }
+#endif
+    dst += count;
+    size -= count;
+  }
+  return true;
+#endif
+}
+
+static inline void sfutil_overwrite(void *ptr, size_t size) {
+  if (sfutil_random_fill(ptr, size) && sfutil_random_fill(ptr, size)) return;
+  // The caller still owns the storage. Run no cleanup that could release it.
+#ifdef __EMSCRIPTEN__
+  abort();
+#else
+  _Exit(EXIT_FAILURE);
+#endif
+}
+
+// Call after a complete overwrite or during rollback before exposure.
+static inline void sfpool_release_backing(void *ptr, size_t extent) {
+#if defined(__EMSCRIPTEN__)
+	(void)extent;
+	free(ptr);
+#elif defined(_WIN32)
+	(void)extent;
+	VirtualFree(ptr, 0, MEM_RELEASE);
+#else // Posix
+	munmap(ptr, extent);
+#endif
+}
+
+/** @endcond */
 
 /**
  * @defgroup sfutil Internal Utilities
@@ -138,15 +219,18 @@ static inline void *sfutil_memalign(const void* ptr) {
 }
 
 /**
- * @brief Allocates memory securely.
+ * @brief Probes the random source and allocates backing memory.
  *
- * This function allocates memory securely, ensuring it is aligned and locked (if supported by the platform).
+ * The backing allocation includes `ptr_align` extra bytes for alignment.
+ * Locking depends on the platform and its configured limits.
  *
  * @param size Size of the memory block to allocate.
  * @return Pointer to the allocated memory block, or NULL on failure.
  */
 static inline void *sfutil_secalloc(size_t size) {
 	if (size > SIZE_MAX - ptr_align) return NULL;
+	uint8_t probe;
+	if (!sfutil_random_fill(&probe, sizeof(probe))) return NULL;
 	size_t alloc_size = size + ptr_align;
 	void *res = NULL;
 #if defined(__EMSCRIPTEN__)
@@ -171,22 +255,18 @@ static inline void *sfutil_secalloc(size_t size) {
 }
 
 /**
- * @brief Frees memory allocated securely.
+ * @brief Overwrites the backing allocation twice with fresh random bytes and frees it.
  *
- * This function frees memory that was allocated using `sfutil_secalloc`.
+ * A failure to finish either pass terminates execution before platform release.
  *
- * @param ptr Pointer to the memory block to free.
- * @param size Size of the memory block in bytes.
+ * @param ptr Raw pointer returned by `sfutil_secalloc`.
+ * @param size Original size passed to `sfutil_secalloc`.
  */
 static inline void sfutil_secfree(void *ptr, size_t size) {
-	if (ptr == NULL || size > SIZE_MAX - ptr_align) return;
-#if defined(__EMSCRIPTEN__)
-	free(ptr);
-#elif defined(_WIN32)
-	VirtualFree(ptr, 0, MEM_RELEASE);
-#else // Posix
-	munmap(ptr, size + ptr_align);
-#endif
+  if (ptr == NULL || size > SIZE_MAX - ptr_align) return;
+  size_t extent = size + ptr_align;
+  sfutil_overwrite(ptr, extent);
+  sfpool_release_backing(ptr, extent);
 }
 
 /** @} */ // End of sfutil group
@@ -218,15 +298,16 @@ static inline size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)
   if (nmemb > SIZE_MAX / blocksize || nmemb > UINT32_MAX / blocksize)
     return 0;
   size_t totalsize = nmemb * blocksize;
-  // Keep the live bits outside the blocks in the same backing allocation.
-  size_t live_bytes = (nmemb - 1) / 8 + 1;
-  if (live_bytes > SIZE_MAX - totalsize) return 0;
+  // The aligned payload keeps the size table aligned in the same arena.
+  if (nmemb > (SIZE_MAX - totalsize) / sizeof(uint32_t)) return 0;
+  size_t live_bytes = nmemb * sizeof(uint32_t);
   size_t arena_size = totalsize + live_bytes;
   uint8_t *buffer = sfutil_secalloc(arena_size);
   if (buffer == NULL) return 0;
   uint8_t *data = sfutil_memalign(buffer);
   if (data == NULL) {
-    sfutil_secfree(buffer, arena_size);
+    // This mapping has not held data or been handed to a caller.
+    sfpool_release_backing(buffer, arena_size + ptr_align);
     return 0;
   }
   memset(data + totalsize, 0, live_bytes);
@@ -252,6 +333,7 @@ static inline size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)
 /**
  * @brief Tears down a memory pool.
  *
+ * Both overwrite passes cover the entire backing allocation before release.
  * Passing NULL or a pool that was torn down or failed initialization is safe.
  *
  * @param pool Pointer to the memory pool structure to tear down.
@@ -284,8 +366,7 @@ static inline void *sfpool_malloc(void *restrict opaque, const size_t size) {
   pool->free_list = *(uint8_t **)block;
   --pool->free_count;
   size_t index = ((uintptr_t)block - (uintptr_t)pool->data) / pool->block_size;
-  uint8_t *live = pool->data + pool->total_bytes;
-  live[index / 8] |= 1u << (index % 8);
+  sfpool_live_sizes(pool)[index] = (uint32_t)size;
 #ifdef PROFILING
   sfpool_record_request(pool, size, true);
 #endif
@@ -296,7 +377,8 @@ static inline void *sfpool_malloc(void *restrict opaque, const size_t size) {
 /**
  * @brief Frees memory allocated from the pool.
  *
- * Only the exact address of a live block in this pool is accepted.
+ * Only the exact address of a live block in this pool is accepted. Both
+ * passes cover its full capacity before the free list can reuse it.
  * Passing NULL has no effect.
  *
  * @param opaque Pointer to the memory pool structure.
@@ -306,12 +388,9 @@ static inline void sfpool_free(void *restrict opaque, void *ptr) {
   sfpool_t *pool = (sfpool_t*)opaque;
   size_t index = sfpool_live_index(pool, ptr);
   if (index == SIZE_MAX) return;
-#ifdef SECURE_ZERO
   // Overwrite the block before returning it to the free list.
-  sfutil_zero(ptr, pool->block_size);
-#endif
-  uint8_t *live = pool->data + pool->total_bytes;
-  live[index / 8] &= ~(1u << (index % 8));
+  sfutil_overwrite(ptr, pool->block_size);
+  sfpool_live_sizes(pool)[index] = 0;
   *(uint8_t **)ptr = pool->free_list;
   pool->free_list = ptr;
   ++pool->free_count;
@@ -323,8 +402,10 @@ static inline void sfpool_free(void *restrict opaque, void *ptr) {
  *
  * Passing NULL as the old pointer is equivalent to sfpool_malloc. A zero
  * size releases a live block and returns NULL. Resizing within the block's
- * capacity keeps the same address. If growth exceeds the block size, the
- * allocation and its bytes are retained and NULL is returned.
+ * capacity keeps the same address. Shrinking overwrites the retired tail
+ * twice and preserves the live prefix. Newly exposed bytes on growth are
+ * unspecified. If growth exceeds the block size, the allocation and its
+ * bytes are retained and NULL is returned.
  *
  * @param opaque Pointer to the memory pool structure.
  * @param ptr Pointer to the memory block to reallocate.
@@ -340,12 +421,18 @@ static inline void *sfpool_realloc(void *restrict opaque, void *ptr, const size_
     sfpool_free(pool, ptr);
     return NULL;
   }
-  if (sfpool_live_index(pool, ptr) == SIZE_MAX) return NULL;
+  size_t index = sfpool_live_index(pool, ptr);
+  if (index == SIZE_MAX) return NULL;
   bool fits = size <= pool->block_size;
 #ifdef PROFILING
   sfpool_record_request(pool, size, fits);
 #endif
-  return fits ? ptr : NULL;
+  if (!fits) return NULL;
+  uint32_t *current_size = &sfpool_live_sizes(pool)[index];
+  if (size < *current_size)
+    sfutil_overwrite((uint8_t *)ptr + size, *current_size - size);
+  *current_size = (uint32_t)size;
+  return ptr;
 }
 
 /**
