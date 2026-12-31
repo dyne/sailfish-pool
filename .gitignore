@@ -1,7 +1,9 @@
 sfpool_test
+sfpool_bounds_test
 test_lua
 sfpool_multi
 sfpool_realloc_oom_test
 sfutil_zero_test
-sfpool_fallback_test
+sfpool_no_fallback_test
+sfpool_no_fallback_release
 *.o
