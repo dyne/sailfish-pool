@@ -2,10 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 CC ?= gcc
+CCACHE ?= $(if $(filter ccache,$(notdir $(firstword $(CC)))),,$(shell command -v ccache 2>/dev/null))
+TIME ?=
+NODE ?= node
 
 CFLAGS ?= -Wall -Wextra -g -fsanitize=address -fsanitize=undefined	\
 -fsanitize=float-divide-by-zero -fsanitize=float-cast-overflow			\
--fsanitize=leak
+-fsanitize=leak -fno-sanitize-recover=all
 
 LUASRC=lua-5.4.7
 LUAURL=https://www.lua.org
@@ -16,6 +19,7 @@ JS_MAX_MEM := 256MB
 JS_STACK_SIZE := 7MB
 ld_emsdk_settings := -I ${EMSCRIPTEN}/system/include/libc
 ld_emsdk_settings += -s MODULARIZE=1 -s SINGLE_FILE=1
+ld_emsdk_settings += -s EXIT_RUNTIME=1
 ld_emsdk_settings += -s INITIAL_MEMORY=${JS_INIT_MEM} -s MAXIMUM_MEMORY=${JS_MAX_MEM}
 ld_emsdk_settings += -s STACK_SIZE=${JS_STACK_SIZE} -s MALLOC=dlmalloc --no-heap-copy -sALLOW_MEMORY_GROWTH=1
 ld_emsdk_settings += -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap"]'
@@ -26,42 +30,56 @@ emsdk_cflags  := ${cc_emsdk_optimizations}
 emsdk_ldflags := ${ld_emsdk_optimizations} ${ld_emsdk_settings}
 
 .PHONY: check check-lua wasm clean
+.DEFAULT_GOAL := sfpool_test
 
-sfpool_test: sfpool_test.c sfpool.h
-	$(info Build sfpool test.)
-	$(CC) $(CFLAGS) -I. sfpool_test.c -o sfpool_test
+TESTS := sfpool_test sfpool_fallback_test sfpool_realloc_oom_test sfutil_zero_test sfpool_multi
 
-check: sfpool_test
-	$(info Run sfpool test and measure timing.)
-	@time ./sfpool_test 1024 128; sync
-	@time ./sfpool_test 2048 128; sync
-	@time ./sfpool_test 4096 128; sync
-	@time ./sfpool_test 1024 256; sync
-	@time ./sfpool_test 2048 256; sync
-	@time ./sfpool_test 4096 256; sync
+%.o: %.c sfpool.h
+	$(CCACHE) $(CC) $(CPPFLAGS) $(CFLAGS) -UNDEBUG -I. -c $< -o $@
+
+sfpool_test: sfpool_test.o
+sfpool_fallback_test: sfpool_fallback_test.o
+sfpool_realloc_oom_test: sfpool_realloc_oom_test.o
+sfutil_zero_test: sfutil_zero_test.o
+sfpool_multi: sfpool_multi_a.o sfpool_multi_b.o
+
+$(TESTS):
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+check: $(TESTS)
+	$(TIME) ./sfpool_test 1024 128
+	$(TIME) ./sfpool_test 2048 128
+	$(TIME) ./sfpool_test 4096 128
+	$(TIME) ./sfpool_test 1024 256
+	$(TIME) ./sfpool_test 2048 256
+	$(TIME) ./sfpool_test 4096 256
+	$(TIME) ./sfpool_fallback_test
+	ASAN_OPTIONS="$${ASAN_OPTIONS:+$$ASAN_OPTIONS:}allocator_may_return_null=1" $(TIME) ./sfpool_realloc_oom_test
+	$(TIME) ./sfutil_zero_test
+	$(TIME) ./sfpool_multi
 
 LUA_MEM_TEST ?= MEM_SFPOOL
+LUA_CFLAGS ?= -O2
 
-check-lua: test_lua.c
+check-lua: test_lua.c sfpool.h
 	$(info Build a Lua interpreter using sfpool as memory manager.)
 	@[ -r ${LUASRC}.tar.gz ] || \
-	 curl -L ${LUAURL}/ftp/${LUASRC}.tar.gz -o ${LUASRC}.tar.gz
+	 curl -fL ${LUAURL}/ftp/${LUASRC}.tar.gz -o ${LUASRC}.tar.gz
 	@[ -d ${LUASRC} ] || tar xf ${LUASRC}.tar.gz
 	@[ -r ${LUASRC}/src/liblua.a ] || $(MAKE) -C ${LUASRC}
-	$(CC) -O2 -I. -I${LUASRC}/src test_lua.c -o test_lua \
-		${LUASRC}/src/liblua.a -lm -D${LUA_MEM_TEST}
+	$(CCACHE) $(CC) $(CPPFLAGS) $(LUA_CFLAGS) -I. -I${LUASRC}/src -D${LUA_MEM_TEST} -c test_lua.c -o test_lua.o
+	$(CC) $(LUA_CFLAGS) $(LDFLAGS) -o test_lua test_lua.o ${LUASRC}/src/liblua.a -lm $(LDLIBS)
 	@[ -r ${LUASRC}-tests.tar.gz ] || \
-   curl -L ${LUAURL}/tests/${LUASRC}-tests.tar.gz -o ${LUASRC}-tests.tar.gz
+	 curl -fL ${LUAURL}/tests/${LUASRC}-tests.tar.gz -o ${LUASRC}-tests.tar.gz
 	@[ -d ${LUASRC}-tests ] || tar xf ${LUASRC}-tests.tar.gz
-	@cd ${LUASRC}-tests && time ../test_lua all.lua 1024 1024; sync
-
+	cd ${LUASRC}-tests && $(TIME) ../test_lua all.lua 1024 1024
 
 wasm:
 	$(info Build Web Assembly target with EMSCRIPTEN and run test.)
-	${EMSDK}/upstream/emscripten/emcc \
-		${emsdk_cflags} sfpool_test.c -I. -o sfpool.js ${emsdk_ldflags}
-	@time	node -e "require('./sfpool.js')()"
+	"${EMSDK}/upstream/emscripten/emcc" \
+		${emsdk_cflags} -UNDEBUG sfpool_test.c -I. -o sfpool.js ${emsdk_ldflags}
+	$(TIME) $(NODE) -e "require('./sfpool.js')().catch(error => { console.error(error); process.exitCode ||= 1; })"
 
 clean:
-	@rm -f *.o sfpool_test test_lua
+	@rm -f *.o $(TESTS) test_lua sfpool.js
 	$(info Build clean.)
