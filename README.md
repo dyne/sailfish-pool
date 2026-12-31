@@ -20,7 +20,7 @@ sfpool for each running thread.
 
 - **Portable**: Tested to run on 32 and 64 bit targets: Apple/OSX and MS/Windows, ARM and x86 as well WASM
 - **Fast**: Efficiently manages small, fixed-size memory blocks using a preallocated memory pool.
-- **Private**: The arena can use locked memory, depending on the platform and configuration. Returning a block to the arena overwrites it before relinking it.
+- **Private**: The arena can use locked memory, depending on the platform and configuration. Returning a block to the arena overwrites it twice with fresh random bytes before relinking it.
 - **Bounded**: Each request stays within the arena. Oversized requests and exhaustion return NULL.
 - **Steady**: The free list and live-block check take constant time. Overwriting a returned block takes time proportional to its capacity.
 
@@ -62,21 +62,81 @@ Choose a power-of-two block size at least as large as a pointer and large
 enough for the largest request. Choose the block count for the peak number
 of simultaneous allocations. Each allocation occupies a whole block. The
 payload must fit within `UINT32_MAX` bytes. The backing allocation also
-includes one live bit per block, rounded up to a byte, and `ptr_align`
-bytes of alignment allowance. Keep the pool context alive until teardown
-and serialize access to each pool.
+includes a 4-byte live size per block and `ptr_align` bytes of alignment
+allowance. This is 3.125% of payload at 128 bytes per block and 1.5625% at
+256 bytes per block, before alignment allowance and platform page rounding.
+The function signatures and `sfpool_t` layout are unchanged from the
+bounded allocator. Keep the pool context alive until teardown and
+serialize access to each pool.
 
 `sfpool_malloc(pool, 0)` returns NULL. `sfpool_realloc(pool, NULL, size)` is
 the same as `sfpool_malloc(pool, size)`. For a live block, a zero-size resize
 returns the block to the pool and returns NULL. A nonzero resize within
-capacity keeps its address. If growth exceeds the block size, the original
-allocation and its bytes are retained. Check the returned pointer before
-replacing the original.
+capacity keeps its address. Shrinking from the current requested size
+overwrites only the retired tail. Growth exposes bytes with unspecified
+values. If growth exceeds the block size, the original allocation and its
+bytes are retained. Check the returned pointer before replacing the
+original.
 
 `sfpool_free(pool, NULL)` has no effect. `sfpool_contains` accepts only the
 start address of a live block in the specified pool. Discard pointers to
 returned blocks because a reused address carries no allocation generation.
 A second teardown after the first or after failed initialization has no effect.
+
+### Randomness and failure
+
+Pool setup probes the entropy source before allocating the backing store. If
+the probe fails, `sfpool_init` returns zero and `sfutil_secalloc` returns NULL.
+Linux uses non-blocking `getrandom` from the kernel's urandom source. An
+uninitialized source or a denied call fails the probe. macOS requires 10.12
+or later for `getentropy`. Other POSIX builds need a libc that provides
+`getentropy` and may block at setup while the system seeds its generator.
+Windows uses the system-preferred CNG generator. Link Windows consumers with
+the BCrypt library (`-lbcrypt` with MinGW). In Emscripten, the supported hosts are Node and
+browsers or workers that provide Web Crypto for the WASM heap. Node uses
+`crypto.randomFillSync` when CommonJS is available. The host must provide
+its cryptographic API throughout the lifetime of the pool.
+
+Sailfish makes two full passes with fresh source bytes on each retired
+extent. Free and resize to zero cover the entire block. Shrink covers the
+tail that ceased to be live. Teardown overwrites the whole backing
+allocation, including live and free blocks, the size table and alignment
+allowance. `sfutil_secfree` overwrites its entire allocation, which includes
+the requested size and alignment allowance. A returned block retains the
+second pass's bytes except for the free-list link. The overwrite copies no
+secret bytes out of the arena. All work is proportional to the retired
+extent.
+
+If either release pass cannot finish, Sailfish terminates the native process
+with a failure exit status or aborts the Emscripten instance before publishing
+the new size, relinking the block or releasing backing storage. An embedding
+host must discard an aborted WASM instance.
+
+On Linux, Sailfish requests `MAP_LOCKED` when the backing extent is within
+the soft memlock limit. The limit check alone does not establish that the
+pages are locked. macOS attempts `mlock` and continues if it fails. Windows
+uses `VirtualAlloc` without `VirtualLock`. Emscripten uses unlocked linear
+memory visible to the host. The overwrite covers bytes Sailfish owns in
+the allocation. The policy makes no guarantee about swap, compiler
+temporaries, copies held by callers or a host that can read WASM memory.
+
+### Measured release cost
+
+The header grew from 12,360 bytes at the original baseline to 15,251 bytes.
+The profiled `sfpool_t` was 96 bytes on Linux x86-64 in both builds. The
+bounded allocator at `874edbd` used one live bit per block. The current
+allocator uses four bytes per block to remember how much is live.
+
+A Linux x86-64 GCC `-O2 -DNDEBUG` benchmark used 4096 blocks of 256 bytes.
+The table gives medians across 11 samples after two warmup samples. Each
+sample timed 80,000 allocate/write/free cycles, 80,000 in-place
+shrink-to-128/grow pairs and a teardown of the full arena.
+
+| Build | Allocate/write/free | Shrink/grow | Teardown |
+| --- | ---: | ---: | ---: |
+| Original baseline `a1271e9` | 54 ns | 4.4 ns | 0.074 ms |
+| Bounded allocator `874edbd` | 58 ns | 5.3 ns | 0.072 ms |
+| Two random passes | 604 ns | 342 ns | 2.225 ms |
 
 ### Migrating from heap fallback
 
@@ -170,7 +230,9 @@ make targets returned zero after launching none of their tests.
 
 `make check` runs six sanitizer-backed stress cases and focused tests for
 arena bounds, denied requests, realloc OOM, zeroing and multiple translation
-units. `make check-denial` traps system allocation, resize and free during
+units. On Linux it also checks the exact two-pass writes and injected
+random-source failures.
+`make check-denial` traps system allocation, resize and free during
 pool requests in builds with and without `NDEBUG`. To add timing, pass
 `TIME=/usr/bin/time` when that executable is installed.
 

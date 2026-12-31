@@ -116,9 +116,10 @@ static void test_ownership(void) {
     assert(sfpool_realloc(&pool, rejected[i], 0) == NULL);
   }
   assert(sfpool_realloc(&pool, blocks[8], SIZE + 1) == NULL);
+  for (size_t i = 0; i < SIZE; ++i) assert(blocks[8][i] == 0xa5);
   assert(sfpool_realloc(&pool, blocks[8], 1) == blocks[8]);
   assert(foreign == 123 && sfpool_contains(&other, other_block));
-  for (size_t i = 0; i < SIZE; ++i) assert(blocks[8][i] == 0xa5);
+  assert(blocks[8][0] == 0xa5);
   assert(pool.free_count == 0 && pool.free_list == NULL);
 
   assert(sfpool_realloc(&pool, blocks[8], 0) == NULL);
@@ -156,7 +157,7 @@ static void test_release_extent(void) {
   sfpool_t pool;
   const size_t block_size = sizeof(void *);
   const size_t payload_size = 9 * block_size;
-  const size_t extent = payload_size + 2 + ptr_align;
+  const size_t extent = payload_size + 9 * sizeof(uint32_t) + ptr_align;
   map_calls = unmap_calls = 0;
   map_mode = FAIL_MAP;
   assert(sfpool_init(&pool, 9, block_size) == 0);

@@ -6,4 +6,5 @@ sfpool_realloc_oom_test
 sfutil_zero_test
 sfpool_no_fallback_test
 sfpool_no_fallback_release
+sfpool_random_test
 *.o

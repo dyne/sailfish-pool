@@ -5,6 +5,10 @@ CC ?= gcc
 CCACHE ?= $(if $(filter ccache,$(notdir $(firstword $(CC)))),,$(shell command -v ccache 2>/dev/null))
 TIME ?=
 NODE ?= node
+CC_TARGET := $(shell $(CC) -dumpmachine)
+ifneq (,$(or $(findstring mingw,$(CC_TARGET)),$(findstring windows,$(CC_TARGET))))
+POOL_LIBS := -lbcrypt
+endif
 
 CFLAGS ?= -Wall -Wextra -g -fsanitize=address -fsanitize=undefined	\
 -fsanitize=float-divide-by-zero -fsanitize=float-cast-overflow			\
@@ -33,6 +37,9 @@ emsdk_ldflags := ${ld_emsdk_optimizations} ${ld_emsdk_settings}
 .DEFAULT_GOAL := sfpool_test
 
 TESTS := sfpool_test sfpool_bounds_test sfpool_no_fallback_test sfpool_no_fallback_release sfpool_realloc_oom_test sfutil_zero_test sfpool_multi
+ifneq (,$(findstring linux,$(CC_TARGET)))
+TESTS += sfpool_random_test
+endif
 
 %.o: %.c sfpool.h
 	$(CCACHE) $(CC) $(CPPFLAGS) $(CFLAGS) -UNDEBUG -I. -c $< -o $@
@@ -44,9 +51,10 @@ sfpool_no_fallback_release: sfpool_no_fallback_release.o
 sfpool_realloc_oom_test: sfpool_realloc_oom_test.o
 sfutil_zero_test: sfutil_zero_test.o
 sfpool_multi: sfpool_multi_a.o sfpool_multi_b.o
+sfpool_random_test: sfpool_random_test.o
 
 $(TESTS):
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS) $(POOL_LIBS)
 
 sfpool_no_fallback_release.o: sfpool_no_fallback_test.c sfpool.h
 	$(CCACHE) $(CC) $(CPPFLAGS) $(CFLAGS) -DNDEBUG -I. -c $< -o $@
@@ -68,6 +76,9 @@ check: check-bounds check-denial $(TESTS)
 	$(TIME) ./sfpool_test 4096 256
 	ASAN_OPTIONS="$${ASAN_OPTIONS:+$$ASAN_OPTIONS:}allocator_may_return_null=1" $(TIME) ./sfpool_realloc_oom_test
 	$(TIME) ./sfutil_zero_test
+ifneq (,$(filter sfpool_random_test,$(TESTS)))
+	$(TIME) ./sfpool_random_test
+endif
 
 LUA_MEM_TEST ?= MEM_SFPOOL
 LUA_CFLAGS ?= -O2
@@ -79,7 +90,7 @@ check-lua: test_lua.c sfpool.h
 	@[ -d ${LUASRC} ] || tar xf ${LUASRC}.tar.gz
 	@[ -r ${LUASRC}/src/liblua.a ] || $(MAKE) -C ${LUASRC}
 	$(CCACHE) $(CC) $(CPPFLAGS) $(LUA_CFLAGS) -I. -I${LUASRC}/src -D${LUA_MEM_TEST} -c test_lua.c -o test_lua.o
-	$(CC) $(LUA_CFLAGS) $(LDFLAGS) -o test_lua test_lua.o ${LUASRC}/src/liblua.a -lm $(LDLIBS)
+	$(CC) $(LUA_CFLAGS) $(LDFLAGS) -o test_lua test_lua.o ${LUASRC}/src/liblua.a -lm $(LDLIBS) $(POOL_LIBS)
 	@[ -r ${LUASRC}-tests.tar.gz ] || \
 	 curl -fL ${LUAURL}/tests/${LUASRC}-tests.tar.gz -o ${LUASRC}-tests.tar.gz
 	@[ -d ${LUASRC}-tests ] || tar xf ${LUASRC}-tests.tar.gz

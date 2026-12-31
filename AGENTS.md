@@ -45,8 +45,8 @@ Ignore downloaded Lua artifacts unless the task is about `check-lua`.
 - `block_size` must be a power of two.
 - The pool embeds a singly linked free list inside free blocks.
 - Allocation requires a positive size within `block_size` and an available block.
-- A bitmap records live blocks. `sfpool_free` and `sfpool_contains` require the start of a live block.
-- `sfpool_realloc` keeps a live block in place when the new size fits. Failed growth leaves the block intact.
+- A 32-bit size per block records its live extent. Size zero marks a free block. `sfpool_free` and `sfpool_contains` require the start of a live block.
+- `sfpool_realloc` keeps a live block in place when the new size fits. Shrinking overwrites the retired tail twice. Failed growth leaves the block intact.
 
 This is not a general allocator replacement:
 
@@ -97,19 +97,17 @@ Pointer-size configuration is compile-time:
 
 ## Compile-Time Switches
 
-These macros are enabled by default inside [`sfpool.h`](/home/jrml/devel/sailfish-pool/sfpool.h):
-
-- `SECURE_ZERO`
-- `PROFILING`
-
-They materially change behavior. Do not remove or redefine them casually in downstream code without checking tests and expected stats output.
+`PROFILING` is enabled by default inside [`sfpool.h`](/home/jrml/devel/sailfish-pool/sfpool.h).
+Preserve expected stats output when changing it. Release always uses two
+passes of fresh cryptographic randomness. `sfutil_zero` remains available for
+callers that separately need to zero memory.
 
 ## Tests And Commands
 
 Primary local commands:
 
 - `make sfpool_test`: build the standalone stress test with sanitizers
-- `make check`: run six stress-test parameter combinations and the focused bounds, denial and auxiliary tests
+- `make check`: run six stress-test parameter combinations and the focused bounds, denial and auxiliary tests, including the Linux random overwrite fixture
 - `make check-lua`: run the Lua 5.4.7 upstream user suite in fixed Sailfish size classes and the single-pool OOM fixture
 - `make wasm`: build and run the stress and release denial tests with Emscripten and Node
 - `make clean`
