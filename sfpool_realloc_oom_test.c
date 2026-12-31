@@ -18,7 +18,9 @@ int main(void) {
   assert(ptr != NULL);
   assert(sfpool_contains(&pool, ptr) == 1);
 
-  grown = sfpool_realloc(&pool, ptr, SIZE_MAX);
+  // Keep the failure check tied to a real allocator call in optimized builds.
+  void *(*volatile resize)(void *, void *, size_t) = sfpool_realloc;
+  grown = resize(&pool, ptr, SIZE_MAX);
   assert(grown == NULL);
   assert(sfpool_contains(&pool, ptr) == 1);
 

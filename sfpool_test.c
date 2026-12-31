@@ -92,17 +92,21 @@ static void test_init_validation(void) {
 }
 
 int main(int argc, char **argv) {
+  sfpool_t pool;
   srand(time(NULL));
-  fprintf(stderr,"Size of sfpool_t: %lu\n",sizeof(sfpool_t));
-  void *pool = malloc(sizeof(sfpool_t));
+  fprintf(stderr,"Size of sfpool_t: %zu\n",sizeof(sfpool_t));
   int blocknum = (argc > 1) ? atoi(argv[1]) : 0;
   if(!blocknum) blocknum = 1024;
   int blocksize = (argc > 2) ? atoi(argv[2]) : 0;
   if(!blocksize) blocksize = 256;
 
   test_init_validation();
-  sfpool_init(pool, blocknum, blocksize);
-  test_free_list_relink(pool);
+  if (sfpool_init(&pool, blocknum, blocksize) == 0) {
+    fprintf(stderr, "Sailfish Pool initialization failed (%d blocks of %d bytes).\n",
+            blocknum, blocksize);
+    return EXIT_FAILURE;
+  }
+  test_free_list_relink(&pool);
 
   void *pointers[NUM_ALLOCATIONS];
 
@@ -116,42 +120,39 @@ int main(int argc, char **argv) {
   fprintf(stdout,"Step 1: Allocate memory\n");
   for (int i = 0; i < NUM_ALLOCATIONS; i++) {
     size_t size = rand() % MAX_ALLOCATION_SIZE + 1;
-    pointers[i] = sfpool_malloc(pool, size);
+    pointers[i] = sfpool_malloc(&pool, size);
     assert(pointers[i] != NULL); // Ensure allocation was successful
   }
-  // sfpool_status(pool);
 
   fprintf(stdout,"Step 2: Free every other allocation\n");
   for (int i = 0; i < NUM_ALLOCATIONS; i += 2) {
-    sfpool_free(pool, pointers[i]);
+    sfpool_free(&pool, pointers[i]);
     pointers[i] = NULL;
   }
-  // sfpool_status(pool);
 
   fprintf(stdout,"Step 3: Reallocate remaining memory\n");
   for (int i = 1; i < NUM_ALLOCATIONS; i += 2) {
     size_t new_size = rand() % (MAX_ALLOCATION_SIZE*4) + 1;
-    pointers[i] = sfpool_realloc(pool, pointers[i], new_size);
+    pointers[i] = sfpool_realloc(&pool, pointers[i], new_size);
     assert(pointers[i] != NULL); // Ensure reallocation was successful
   }
-  // sfpool_status(pool);
 
   fprintf(stdout,"Step 4: Free all memory\n");
   for (int i = 0; i < NUM_ALLOCATIONS; i++) {
     if (pointers[i] != NULL) {
-      sfpool_free(pool, pointers[i]);
+      sfpool_free(&pool, pointers[i]);
       pointers[i] = NULL;
     }
   }
-  sfpool_status(pool);
+  sfpool_status(&pool);
 
   fprintf(stdout,"Step 5: Final check for memory leaks\n");
   for (int i = 0; i < NUM_ALLOCATIONS; i++) {
     assert(pointers[i] == NULL); // Ensure all pointers are freed
   }
 
-  sfpool_teardown(pool);
-  free(pool);
+  assert(pool.free_count == pool.total_blocks);
+  sfpool_teardown(&pool);
   fprintf(stdout,"Sailfish Pool test passed successfully.\n");
   return 0;
 }
