@@ -192,7 +192,8 @@ Check the runtime</h2>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md4"></a>
 Reference and tests</h2>
 <p>See the <a href="https://dyne.org/sailfish-pool/group__sfpool.html">pool API</a> and <a href="https://dyne.org/sailfish-pool/group__sfutil.html">memory utilities</a>.</p>
-<p>Run <span class="tt">make check</span> for native tests, <span class="tt">make check-lua</span> for the Lua allocator and <span class="tt">make wasm</span> for Emscripten and Node.js. Build the reference with <span class="tt">doxygen Doxyfile</span> and open <span class="tt">docs/index.html</span>.</p>
+<p>Run <span class="tt">make check</span> for native tests, <span class="tt">make check-lua</span> for the Lua allocator and <span class="tt">make wasm</span> for Emscripten and Node.js. The native and WebAssembly tests replay the same requests across two pools. After each request they check ownership, free counts and every live byte, even when a resize fails.</p>
+<p>Build the reference with <span class="tt">doxygen Doxyfile</span> and open <span class="tt">docs/index.html</span>.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md5"></a>
 License</h2>
 <p>Copyright (C) 2025 Dyne.org foundation</p>
