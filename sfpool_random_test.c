@@ -4,6 +4,7 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -86,10 +87,21 @@ static int test_munmap(void *address, size_t length) {
   return munmap(address, length);
 }
 
+static bool deny_protection;
+static int test_mprotect(void *base, size_t length, int prot) {
+  if (deny_protection) {
+    errno = EACCES;
+    return -1;
+  }
+  return mprotect(base, length, prot);
+}
+
+#define mprotect test_mprotect
 #define getrandom test_getrandom
 #define mmap test_mmap
 #define munmap test_munmap
 #include "sfpool.h"
+#undef mprotect
 #undef getrandom
 #undef mmap
 #undef munmap
@@ -334,7 +346,63 @@ static void test_release_failure(unsigned pass, enum release_route route) {
   printf("Incomplete %s pass %u terminated with failure.\n", names[route], pass);
 }
 
+static void expect_fault(volatile uint8_t *byte, bool write_byte) {
+  pid_t child = fork();
+  assert(child >= 0);
+  if (child == 0) {
+    // Let the parent check the native fault even under AddressSanitizer.
+    struct rlimit no_core = {0, 0};
+    assert(setrlimit(RLIMIT_CORE, &no_core) == 0);
+    assert(signal(SIGSEGV, SIG_DFL) != SIG_ERR);
+    if (write_byte) *byte = 0x23;
+    else (void)*byte;
+    _Exit(EXIT_SUCCESS);
+  }
+  int status;
+  assert(waitpid(child, &status, 0) == child);
+  assert(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV);
+}
+
+static void test_page_access(void) {
+  sfpool_t pool;
+  assert(sfpool_init(&pool, 2, 65536) == 131072);
+  uint8_t *block = sfpool_malloc(&pool, 65536);
+  assert(block);
+  block[0] = 0x42;
+  uint8_t *last = pool.buffer + pool.arena_size + ptr_align - 1;
+  assert(sfpool_lock(&pool));
+  expect_fault(block, false);
+  expect_fault(last, true);
+  assert(sfpool_readonly(&pool) && block[0] == 0x42);
+  expect_fault(block, true);
+  expect_fault(last, true);
+
+  deny_protection = true;
+  assert(!sfpool_unlock(&pool));
+  assert(!sfpool_malloc(&pool, 1) && !sfpool_contains(&pool, block));
+  sfpool_free(&pool, block);
+  assert(!sfpool_realloc(&pool, block, 1));
+  deny_protection = false;
+  assert(sfpool_unlock(&pool) && sfpool_contains(&pool, block));
+  assert(block[0] == 0x42);
+
+  assert(sfpool_lock(&pool));
+  pid_t child = fork();
+  assert(child >= 0);
+  if (child == 0) {
+    deny_protection = true;
+    sfpool_teardown(&pool);
+    _Exit(EXIT_SUCCESS);
+  }
+  int status;
+  assert(waitpid(child, &status, 0) == child);
+  assert(WIFEXITED(status) && WEXITSTATUS(status) == EXIT_FAILURE);
+  sfpool_teardown(&pool);
+  puts("Page protections, failed changes and locked teardown passed.");
+}
+
 int main(void) {
+  test_page_access();
   test_incomplete_provider();
   test_failed_setup();
   test_block_retirement();
