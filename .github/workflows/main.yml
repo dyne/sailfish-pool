@@ -89,7 +89,8 @@ jobs:
   arm32-test:
     name: 🦾 ARM32 test
     needs: [reuse, c-lint]
-    runs-on: ubuntu-latest
+    # arm-runner-action needs qemu-user-static, a virtual package on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
