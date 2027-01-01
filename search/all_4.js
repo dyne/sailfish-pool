@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['intended_20use_20case_0',['Intended use case',['../index.html#autotoc_md1',1,'']]],
-  ['internal_20utilities_1',['Internal Utilities',['../group__sfutil.html',1,'']]]
+  ['heap_20fallback_0',['Migrating from heap fallback',['../index.html#autotoc_md6',1,'']]],
+  ['high_20level_20api_1',['High Level API',['../index.html#autotoc_md3',1,'High Level API'],['../group__sfpool.html',1,'High-Level API']]]
 ];

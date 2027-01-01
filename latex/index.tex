@@ -1,8 +1,8 @@
-\chapter{🌊 Sailfish pool (sfpool)}
+\chapter{🌊 Sailfish pool (sfpool) }
 \hypertarget{index}{}\label{index}\index{🌊 Sailfish pool (sfpool)@{🌊 Sailfish pool (sfpool)}}
 \label{index_md_README}%
 \Hypertarget{index_md_README}%
-
+   
 
 
 
@@ -15,43 +15,107 @@ Also a single sfpool cannot share concurrent memory access\+: multi-\/threaded a
 \begin{DoxyItemize}
 \item {\bfseries{Portable}}\+: Tested to run on 32 and 64 bit targets\+: Apple/\+OSX and MS/\+Windows, ARM and x86 as well WASM
 \item {\bfseries{Fast}}\+: Efficiently manages small, fixed-\/size memory blocks using a preallocated memory pool.
-\item {\bfseries{Private}}\+: Ensures memory access is locked whenever possible and contents deleted on release.
-\item {\bfseries{Transparent}}\+: Supports {\ttfamily realloc()} for transparent transition to system alloc on big sizes.
-\item {\bfseries{Steady}}\+: Hashtable lookup on allocated memory grants O(1) constant time operations.
-\item {\bfseries{Fallback}}\+: Resorts to system {\ttfamily malloc()} when pool is exhausted to continue functioning.
+\item {\bfseries{Private}}\+: The arena can use locked memory, depending on the platform and configuration. Returning a block to the arena overwrites it twice with fresh random bytes before relinking it.
+\item {\bfseries{Bounded}}\+: Each request stays within the arena. Oversized requests and exhaustion return NULL.
+\item {\bfseries{Steady}}\+: The free list and live-\/block check take constant time. Overwriting a returned block takes time proportional to its capacity.
 \end{DoxyItemize}\hypertarget{index_autotoc_md1}{}\doxysubsection{\texorpdfstring{Intended use case}{Intended use case}}\label{index_autotoc_md1}
-The primary use case for 🌊 sailfish-\/pool is within \href{https://zenroo.org}{\texttt{ Zenroom}}, our small virtual machine (VM) designed for cryptographic operations where Lua is embedded.
+The primary use case for 🌊 sailfish-\/pool is within \href{https://zenroo.org}{\texttt{Zenroom}}, our small virtual machine (VM) designed for cryptographic operations where Lua is embedded.
 
-Zenroom\textquotesingle{}s main target is Web\+Assembly (WASM), which \href{https://forkbomb.solutions}{\texttt{ we extensively use at work}} to simplify end-\/to-\/end encryption. This explains the 32-\/bit support of this allocator.
+Zenroom\textquotesingle{}s main target is Web\+Assembly (WASM), which \href{https://forkbomb.solutions}{\texttt{we extensively use at work}} to simplify end-\/to-\/end encryption. This explains the 32-\/bit support of this allocator.
 
 In Zenroom, a significant amount of small memory allocations occur, typically involving octets for hashes, elliptic curve points, cryptographic keys, zero-\/knowledge proofs, and other cryptographic operations. These allocations frequently have sizes below 256 bytes. As cryptographic algorithms evolve, particularly with the advent of post-\/quantum cryptography, the pool size can be fine-\/tuned to accommodate these growing requirements.\hypertarget{index_autotoc_md2}{}\doxysubsection{\texorpdfstring{Usage}{Usage}}\label{index_autotoc_md2}
 To use the custom memory manager in your project, include {\ttfamily \doxylink{sfpool_8h_source}{sfpool.\+h}} and use the provided functions.
 
 The header includes its own implementation and uses internal linkage, so it is safe to include from multiple translation units in the same program.\hypertarget{index_autotoc_md3}{}\doxysubsubsection{\texorpdfstring{High Level API}{High Level API}}\label{index_autotoc_md3}
-The main entry point is the \href{https://dyne.org/sailfish-pool/group__sfpool.html}{\texttt{ 🌊 High Level API documented here}} and constituted by init/teardown functions initalizing an sfpool context and malloc/free/realloc functions for common memory operations. Also a function to verify if a pointer is contained in the pool and one to report status.\hypertarget{index_autotoc_md4}{}\doxysubsubsection{\texorpdfstring{Utilities API}{Utilities API}}\label{index_autotoc_md4}
-Some internal functions are exposed as the \href{https://dyne.org/sailfish-pool/group__sfutil.html}{\texttt{ 🌊 utilities API documented here}} and they may be useful also to host applications\+: fast and portable memory zeroing, memory alignment and the internal portable implementations for secure allocation and free.\hypertarget{index_autotoc_md5}{}\doxysubsection{\texorpdfstring{Quality Assurance}{Quality Assurance}}\label{index_autotoc_md5}
-There is a makefile target in this repository running tests with the address sanitizer\+: just type {\ttfamily make check}.
+The \href{https://dyne.org/sailfish-pool/group__sfpool.html}{\texttt{high-\/level API}} includes {\ttfamily sfpool\+\_\+init}, {\ttfamily sfpool\+\_\+teardown}, {\ttfamily sfpool\+\_\+malloc}, {\ttfamily sfpool\+\_\+free}, {\ttfamily sfpool\+\_\+realloc}, {\ttfamily sfpool\+\_\+contains} and {\ttfamily sfpool\+\_\+status}.
+
+Check that {\ttfamily sfpool\+\_\+init} returns a nonzero payload size before using the pool. Choose a power-\/of-\/two block size at least as large as a pointer and large enough for the largest request. Choose the block count for the peak number of simultaneous allocations. Each allocation occupies a whole block. The payload must fit within {\ttfamily UINT32\+\_\+\+MAX} bytes. The backing allocation also includes a 4-\/byte live size per block and {\ttfamily ptr\+\_\+align} bytes of alignment allowance. This is 3.\+125\% of payload at 128 bytes per block and 1.\+5625\% at 256 bytes per block, before alignment allowance and platform page rounding. The function signatures and {\ttfamily sfpool\+\_\+t} layout are unchanged from the bounded allocator. Keep the pool context alive until teardown and serialize access to each pool.
+
+{\ttfamily sfpool\+\_\+malloc(pool, 0)} returns NULL. {\ttfamily sfpool\+\_\+realloc(pool, NULL, size)} is the same as {\ttfamily sfpool\+\_\+malloc(pool, size)}. For a live block, a zero-\/size resize returns the block to the pool and returns NULL. A nonzero resize within capacity keeps its address. Shrinking from the current requested size overwrites only the retired tail. Growth exposes bytes with unspecified values. If growth exceeds the block size, the original allocation and its bytes are retained. Check the returned pointer before replacing the original.
+
+{\ttfamily sfpool\+\_\+free(pool, NULL)} has no effect. {\ttfamily sfpool\+\_\+contains} accepts only the start address of a live block in the specified pool. Discard pointers to returned blocks because a reused address carries no allocation generation. A second teardown after the first or after failed initialization has no effect.\hypertarget{index_autotoc_md4}{}\doxysubsubsection{\texorpdfstring{Randomness and failure}{Randomness and failure}}\label{index_autotoc_md4}
+Pool setup probes the entropy source before allocating the backing store. If the probe fails, {\ttfamily sfpool\+\_\+init} returns zero and {\ttfamily sfutil\+\_\+secalloc} returns NULL. Linux uses non-\/blocking {\ttfamily getrandom} from the kernel\textquotesingle{}s urandom source. An uninitialized source or a denied call fails the probe. mac\+OS requires 10.\+12 or later for {\ttfamily getentropy}. Other POSIX builds need a libc that provides {\ttfamily getentropy} and may block at setup while the system seeds its generator. Windows uses the system-\/preferred CNG generator. Link Windows consumers with the BCrypt library ({\ttfamily -\/lbcrypt} with Min\+GW). In Emscripten, the supported hosts are Node and browsers or workers that provide Web Crypto for the WASM heap. Node uses {\ttfamily crypto.\+random\+Fill\+Sync} when Common\+JS is available. The host must provide its cryptographic API throughout the lifetime of the pool.
+
+Sailfish makes two full passes with fresh source bytes on each retired extent. Free and resize to zero cover the entire block. Shrink covers the tail that ceased to be live. Teardown overwrites the whole backing allocation, including live and free blocks, the size table and alignment allowance. {\ttfamily sfutil\+\_\+secfree} overwrites its entire allocation, which includes the requested size and alignment allowance. A returned block retains the second pass\textquotesingle{}s bytes except for the free-\/list link. The overwrite copies no secret bytes out of the arena. All work is proportional to the retired extent.
+
+If either release pass cannot finish, Sailfish terminates the native process with a failure exit status or aborts the Emscripten instance before publishing the new size, relinking the block or releasing backing storage. An embedding host must discard an aborted WASM instance.
+
+On Linux, Sailfish requests {\ttfamily MAP\+\_\+\+LOCKED} when the backing extent is within the soft memlock limit. The limit check alone does not establish that the pages are locked. mac\+OS attempts {\ttfamily mlock} and continues if it fails. Windows uses {\ttfamily Virtual\+Alloc} without {\ttfamily Virtual\+Lock}. Emscripten uses unlocked linear memory visible to the host. The overwrite covers bytes Sailfish owns in the allocation. The policy makes no guarantee about swap, compiler temporaries, copies held by callers or a host that can read WASM memory.\hypertarget{index_autotoc_md5}{}\doxysubsubsection{\texorpdfstring{Measured release cost}{Measured release cost}}\label{index_autotoc_md5}
+The header grew from 12,360 bytes at the original baseline to 15,251 bytes. The profiled {\ttfamily sfpool\+\_\+t} was 96 bytes on Linux x86-\/64 in both builds. The bounded allocator at {\ttfamily 874edbd} used one live bit per block. The current allocator uses four bytes per block to remember how much is live.
+
+A Linux x86-\/64 GCC {\ttfamily -\/O2 -\/DNDEBUG} benchmark used 4096 blocks of 256 bytes. The table gives medians across 11 samples after two warmup samples. Each sample timed 80,000 allocate/write/free cycles, 80,000 in-\/place shrink-\/to-\/128/grow pairs and a teardown of the full arena.
+
+
+\begin{DoxyTable}{4}{}{}{1}
+\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Build  &\SetCell{r,bg=\tableheadbgcolor,font=\bfseries}Allocate/write/free  &\SetCell{r,bg=\tableheadbgcolor,font=\bfseries}Shrink/grow  &\SetCell{r,bg=\tableheadbgcolor,font=\bfseries}Teardown  \\
+Original baseline {\ttfamily a1271e9}  &\SetCell{r}54 ns  &\SetCell{r}4.\+4 ns  &\SetCell{r}0.\+074 ms  \\
+Bounded allocator {\ttfamily 874edbd}  &\SetCell{r}58 ns  &\SetCell{r}5.\+3 ns  &\SetCell{r}0.\+072 ms  \\
+Two random passes  &\SetCell{r}604 ns  &\SetCell{r}342 ns  &\SetCell{r}2.\+225 ms  \\
+\end{DoxyTable}
+\hypertarget{index_autotoc_md6}{}\doxysubsubsection{\texorpdfstring{Migrating from heap fallback}{Migrating from heap fallback}}\label{index_autotoc_md6}
+Oversized requests and exhausted pools formerly allocated from the system heap. Sailfish now returns NULL on these paths in debug and release builds. Applications that need system allocations must make that choice explicitly and pass each allocation to its matching allocator for resizing and release. Audit any code that treated {\ttfamily sfpool\+\_\+contains} as an address-\/range check or passed system pointers to Sailfish. Increasing block size raises the memory reserved per allocation and the cost of returning it.\hypertarget{index_autotoc_md7}{}\doxysubsubsection{\texorpdfstring{Utilities API}{Utilities API}}\label{index_autotoc_md7}
+Some internal functions are exposed as the \href{https://dyne.org/sailfish-pool/group__sfutil.html}{\texttt{🌊 utilities API documented here}} and they may be useful also to host applications\+: fast and portable memory zeroing, memory alignment and the internal portable implementations for secure allocation and free.\hypertarget{index_autotoc_md8}{}\doxysubsubsection{\texorpdfstring{Allocation ownership at the secure-\/release baseline}{Allocation ownership at the secure-\/release baseline}}\label{index_autotoc_md8}
+These tables record behavior at the original baseline, {\ttfamily a1271e9}. Each pool had one arena and used the first pointer-\/sized word of each free block for its link. A live block had a fixed capacity and no requested-\/size record. Popping a free block left the old link word in its bytes. Oversized requests and exhaustion used unconditional heap fallback.
+
+
+\begin{DoxyTable}{3}{}{}{1}
+\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Route  &\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Baseline extent, owner and failure behavior  &\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Follow-\/up at the baseline  \\
+{\ttfamily sfpool\+\_\+init}  &Clears caller-\/owned state, checks the block count, minimum size, power of two and {\ttfamily size\+\_\+t} product, then acquires {\ttfamily nmemb \texorpdfstring{$\ast$}{*} blocksize + ptr\+\_\+align} bytes via {\ttfamily sfutil\+\_\+secalloc}. Invalid arguments and backend failure return zero. The pool retains the raw base and rounds the usable base up by at most {\ttfamily ptr\+\_\+align -\/ 1} bytes.  &Check the addition and the range of every stored count, capacity and offset. A valid {\ttfamily size\+\_\+t} product can still narrow into the current {\ttfamily uint32\+\_\+t} fields or offsets. Unwind any failure after acquiring the raw buffer.  \\
+In-\/pool allocation and return  &{\ttfamily sfpool\+\_\+malloc} pops a block when the request fits and one is free. The caller owns the live bytes. {\ttfamily sfpool\+\_\+free} zeros the full block and restores the link, returning ownership to the free list. {\ttfamily sfpool\+\_\+contains} reports range membership. Callers must supply the original live block base to release or resize.  &Validate block identity and live state before release. Track the requested extent separately from capacity and use one release path for the two random overwrites.  \\
+Heap fallback  &Oversized requests or an empty list call {\ttfamily malloc(size)}. Failure returns null. A successful result lies outside the arena, where system {\ttfamily realloc} and {\ttfamily free} own resizing and release. A failed system resize leaves the old pointer with the caller. The pool neither tracks nor wipes heap allocations.  &Remove per-\/request fallback. Check oversize and exhaustion separately from arena creation failure.  \\
+Resize and zero size  &{\ttfamily sfpool\+\_\+realloc(pool, NULL, size)} uses {\ttfamily sfpool\+\_\+malloc}, where zero can consume a pool block. With a live pointer and zero size, resize calls {\ttfamily sfpool\+\_\+free} and returns null. A resize within pool capacity returns the same pointer without clearing a truncated tail. Growth beyond capacity allocates {\ttfamily size} heap bytes, copies a full pool block, then zeros and relinks the old block. If allocation fails, the caller still owns the original pool block.  &Use the live size to bound copies, account for the truncated tail, and keep the original allocation on a failed growth.  \\
+{\ttfamily lua\+\_\+close}  &{\ttfamily test\+\_\+lua.\+c} supplies Sailfish to {\ttfamily lua\+\_\+newstate} under {\ttfamily MEM\+\_\+\+SFPOOL}. Lua releases its objects through the callback during close. The success path then tears down the arena and frees the heap-\/owned {\ttfamily sfpool\+\_\+t}. An early state-\/creation error or script failure skips pool cleanup.  &Check the pool init result before handing the callback to Lua. Close Lua first whenever it exists, then release the arena and the pool context on every exit.  \\
+{\ttfamily sfpool\+\_\+teardown} and {\ttfamily sfutil\+\_\+secfree}  &Teardown releases the raw arena. It does not walk live blocks, wipe the arena, reclaim fallback allocations or reset arena pointers. The utility expects the raw allocation base and original requested size, with platform details below.  &Wipe while memory is still owned, use the exact backend extent and make the failed-\/init and repeated-\/teardown states safe.  \\
+\end{DoxyTable}
+
+
+
+\begin{DoxyTable}{3}{}{}{1}
+\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Arena backend  &\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Acquisition and locking  &\SetCell{c,bg=\tableheadbgcolor,font=\bfseries}Release  \\
+Emscripten  &{\ttfamily malloc(size + ptr\+\_\+align)} in linear memory, without a lock  &{\ttfamily free} of the raw base  \\
+Windows  &{\ttfamily Virtual\+Alloc} reserves and commits the padded size. It does not request {\ttfamily Virtual\+Lock}.  &{\ttfamily Virtual\+Free(raw, 0, MEM\+\_\+\+RELEASE)}, with the return value unchecked  \\
+Apple  &Anonymous {\ttfamily mmap} of the padded size. {\ttfamily MAP\+\_\+\+FAILED} becomes null and the {\ttfamily mlock} result is ignored.  &{\ttfamily munmap} of the raw base and padded size, with the return value unchecked  \\
+Other POSIX  &Anonymous {\ttfamily mmap} of the padded size. {\ttfamily MAP\+\_\+\+LOCKED} is requested only if {\ttfamily getrlimit} succeeds and the padded size fits the soft limit. The limit check alone does not establish that the pages are locked.  &Same {\ttfamily munmap} route  \\
+\end{DoxyTable}
+
+
+At this revision POSIX release recomputed the padded size from {\ttfamily total\+\_\+bytes}, so a narrowed count could leave part of the mapping behind. The standalone utility relied on callers passing the same size back.\hypertarget{index_autotoc_md9}{}\doxysubsubsubsection{\texorpdfstring{Consumers}{Consumers}}\label{index_autotoc_md9}
+
+\begin{DoxyItemize}
+\item The original Sailfish stress fixture covered allocation, resize, return and teardown. Its free-\/list check took and returned a one-\/byte request. The former fallback fixture exhausted a one-\/block arena, then checked that the next request lived on the heap and remained there after growth.
+\item At Zenroom revision {\ttfamily 2565e0d}, {\ttfamily src/zenroom.\+c} creates Lua with the system allocator, creates the process-\/wide {\ttfamily ZMM} pool and then switches the Lua callback. {\ttfamily src/zen\+\_\+memory.\+c} routes new userdata through Sailfish and other new Lua allocations through the heap. It uses Sailfish\textquotesingle{}s range check for later frees and resizes, including objects created before the switch. {\ttfamily zen\+\_\+teardown} closes Lua before destroying the pool.
+\item Zenroom\textquotesingle{}s {\ttfamily src/zen\+\_\+octet.\+h} also chooses an allocator through the current {\ttfamily ZMM} for {\ttfamily zmalloc}, {\ttfamily zrealloc} and {\ttfamily zfree}. Callers include octets, crypto and numeric modules, I/O, diagnostics and X.\+509. The integration must preserve matched allocators and replace the global ownership assumption when it moves secret keyring storage to a VM-\/local pool.
+\item Zenroom\textquotesingle{}s vendored {\ttfamily src/sfpool.\+h} already guards padded-\/size overflow, guards null or inactive pools in several paths, and clears arena state at teardown. Reconcile these safeguards before importing a new header.
+\end{DoxyItemize}\hypertarget{index_autotoc_md10}{}\doxysubsubsubsection{\texorpdfstring{Baseline verification}{Baseline verification}}\label{index_autotoc_md10}
+On Linux x86-\/64 at Sailfish revision {\ttfamily a1271e9}, GCC and Clang completed all six sanitizer stress cases with the default profiling and all six again with profiling disabled in a test-\/only header copy. The header was 12,360 bytes. Both compilers reported a 96-\/byte {\ttfamily sfpool\+\_\+t} with profiling and 48 bytes without it. The fallback fixture passed in both GCC variants.
+
+The Lua 5.\+4.\+7 suite completed with Sailfish under GCC ASan and UBSan in both profiling variants and in the optimized build with profiling. The fixture sets Lua\textquotesingle{}s {\ttfamily \+\_\+U} mode, which excludes some long and non-\/portable upstream cases. The final script marker was followed by the close hook, the pool status printed after {\ttfamily lua\+\_\+close}, and a zero exit status after teardown. The extra floating-\/point divide-\/by-\/zero sanitizer flagged a deliberate Lua floating-\/point operation before close when applied to the Lua library.
+
+The intermittent stress crashes and Lua teardown crash reported in April 2026 did not recur in those direct runs. The shell harness failure did recur\+: with the default shell and no external {\ttfamily time}, the legacy stress and Lua make targets returned zero after launching none of their tests.\hypertarget{index_autotoc_md11}{}\doxysubsection{\texorpdfstring{Quality Assurance}{Quality Assurance}}\label{index_autotoc_md11}
+{\ttfamily make check} runs six sanitizer-\/backed stress cases and focused tests for arena bounds, denied requests, realloc OOM, zeroing and multiple translation units. On Linux it also checks the exact two-\/pass writes and injected random-\/source failures. {\ttfamily make check-\/denial} traps system allocation, resize and free during pool requests in builds with and without {\ttfamily NDEBUG}. To add timing, pass {\ttfamily TIME=/usr/bin/time} when that executable is installed.
 
 For the standalone stress test you can also build and run it directly\+: \begin{DoxyVerb}gcc -Wall -Wextra -g -fsanitize=address -fsanitize=undefined -I. sfpool_test.c -o sfpool_test
-time ./sfpool_test
+./sfpool_test
 \end{DoxyVerb}
- The test suite will allocate and deallocate memory in various patterns to simulate different usage scenarios and assert the correctness of the memory management.
+
+
+Each successful stress case makes 80,000 allocation attempts and 40,000 resize attempts, matching the original stress counts. It runs in batches that fit the pool and selects only sizes that fit a block. The old workload relied on fallback for simultaneous allocations and oversized requests, so equal attempt counts do not make the timings directly comparable.
 
 The most useful local commands are {\ttfamily make sfpool\+\_\+test}, {\ttfamily make check}, and {\ttfamily make check-\/lua}.
 
-Additional tests are available\+: {\ttfamily make wasm} builds and runs the test as a WASM binary when {\ttfamily EMSDK} is available and pointing to an Emscripten installation.
+{\ttfamily make wasm} builds and runs the successful stress workload and the release denial fixture under Node when {\ttfamily EMSDK} points to an Emscripten installation.
 
-Then the {\ttfamily make check-\/lua} target downloads the latest stable Lua codebase and compiles it applying sfpool as its main memory allocator, then runs the Lua test suite.
+{\ttfamily make check-\/lua} runs Lua 5.\+4.\+7\textquotesingle{}s upstream {\ttfamily \+\_\+U} suite, then a controlled OOM test. The measured suite reached 501,690 concurrent allocations and a largest request of 16,003,280 bytes. A single fixed-\/block pool would require over 8 TB of payload. The test adapter preallocates 22 Sailfish size classes from 8 bytes to 16 MiB, with about 188 MiB of payload in total. All Lua allocations go through those pools. The adapter retains a block for in-\/place shrinks. For growth across classes it copies the live prefix only after acquiring the new block. On Linux the suite process sets its own soft memlock limit to zero so the synthetic workload can use many mapped arenas. The pools in that process are unlocked. The single-\/pool fixture catches an oversized request in a protected Lua call. Both fixtures close Lua, verify every pool block was returned, and tear down the arenas before reporting success. An explicit {\ttfamily LUA\+\_\+\+MEM\+\_\+\+TEST=MEM\+\_\+\+SYSTEM} build runs the upstream suite as a host-\/allocator control.
 
-All tests are constantly verified in \href{https://github.com/dyne/sailfish-pool/actions}{\texttt{ continuous integration by Github actions}}.\hypertarget{index_autotoc_md6}{}\doxysubsection{\texorpdfstring{License}{License}}\label{index_autotoc_md6}
+All tests are constantly verified in \href{https://github.com/dyne/sailfish-pool/actions}{\texttt{continuous integration by Github actions}}.\hypertarget{index_autotoc_md12}{}\doxysubsection{\texorpdfstring{License}{License}}\label{index_autotoc_md12}
 Copyright (C) 2025 Dyne.\+org foundation
 
-Designed and written by \href{https://jaromil.dyne.org}{\texttt{ Jaromil}}.
+Designed and written by \href{https://jaromil.dyne.org}{\texttt{Jaromil}}.
 
 This program is free software\+: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-You should have received a copy of the GNU General Public License along with this program. If not, see \href{https://www.gnu.org/licenses/}{\texttt{ https\+://www.\+gnu.\+org/licenses/}}.
+You should have received a copy of the GNU General Public License along with this program. If not, see \href{https://www.gnu.org/licenses/}{\texttt{https\+://www.\+gnu.\+org/licenses/}}.
 
-\href{http://www.dyne.org}{\texttt{ }} 
+\href{http://www.dyne.org}{\texttt{}} 

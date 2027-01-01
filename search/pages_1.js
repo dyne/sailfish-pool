@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['sailfish_20pool_20sfpool_0',['🌊 Sailfish pool (sfpool)',['../index.html',1,'']]],
-  ['sfpool_1',['🌊 Sailfish pool (sfpool)',['../index.html',1,'']]]
+  ['baseline_0',['Allocation ownership at the secure-release baseline',['../index.html#autotoc_md8',1,'']]],
+  ['baseline_20verification_1',['Baseline verification',['../index.html#autotoc_md10',1,'']]]
 ];

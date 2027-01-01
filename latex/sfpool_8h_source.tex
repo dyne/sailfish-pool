@@ -36,271 +36,329 @@
 \DoxyCodeLine{00033\ \textcolor{preprocessor}{\#include\ <stdint.h>}}
 \DoxyCodeLine{00034\ \textcolor{preprocessor}{\#include\ <stdbool.h>}}
 \DoxyCodeLine{00035\ \textcolor{preprocessor}{\#include\ <assert.h>}}
-\DoxyCodeLine{00036\ \textcolor{preprocessor}{\#ifdef\ \_\_EMSCRIPTEN\_\_}}
-\DoxyCodeLine{00037\ \textcolor{preprocessor}{\#include\ <emscripten.h>}}
-\DoxyCodeLine{00038\ \textcolor{preprocessor}{\#elif\ defined(\_WIN32)}}
-\DoxyCodeLine{00039\ \textcolor{preprocessor}{\#include\ <windows.h>}}
-\DoxyCodeLine{00040\ \textcolor{preprocessor}{\#else\ }\textcolor{comment}{//\ lucky\ shot\ on\ POSIX}}
-\DoxyCodeLine{00041\ \textcolor{comment}{//\ defined(\_\_unix\_\_)\ ||\ defined(\_\_linux\_\_)\ ||\ defined(\_\_APPLE\_\_)\ ||\ \ defined(\_\_DragonFly\_\_)\ ||\ defined(\_\_FreeBSD\_\_)\ ||\ defined(\_\_NetBSD\_\_)\ ||\ defined(\_\_OpenBSD\_\_)}}
-\DoxyCodeLine{00042\ \textcolor{preprocessor}{\#include\ <unistd.h>}\ \textcolor{comment}{//\ for\ geteuid\ to\ switch\ protected\ memory\ map}}
-\DoxyCodeLine{00043\ \textcolor{preprocessor}{\#include\ <sys/resource.h>}}
-\DoxyCodeLine{00044\ \textcolor{preprocessor}{\#include\ <sys/mman.h>}}
-\DoxyCodeLine{00045\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00046\ }
-\DoxyCodeLine{00047\ \textcolor{comment}{//\ Configuration}}
-\DoxyCodeLine{00048\ \textcolor{preprocessor}{\#define\ SECURE\_ZERO\ }\textcolor{comment}{//\ Enable\ secure\ zeroing}}
-\DoxyCodeLine{00049\ \textcolor{preprocessor}{\#define\ PROFILING\ }\textcolor{comment}{//\ Profile\ most\ used\ sizes\ allocated}}
-\DoxyCodeLine{00050\ }
-\DoxyCodeLine{00051\ \textcolor{preprocessor}{\#if\ defined(\_\_x86\_64\_\_)\ ||\ defined(\_M\_X64)\ ||\ defined(\_\_ppc64\_\_)\ ||\ defined(\_\_LP64\_\_)}}
-\DoxyCodeLine{00052\ \textcolor{preprocessor}{\#define\ ptr\_t\ uint64\_t}}
-\DoxyCodeLine{00053\ \textcolor{preprocessor}{\#define\ ptr\_align\ 8}}
-\DoxyCodeLine{00054\ \textcolor{preprocessor}{\#define\ struct\_align\ 16}}
-\DoxyCodeLine{00055\ \textcolor{preprocessor}{\#else}}
-\DoxyCodeLine{00056\ \textcolor{preprocessor}{\#define\ ptr\_t\ uint32\_t}}
-\DoxyCodeLine{00057\ \textcolor{preprocessor}{\#define\ ptr\_align\ 4}}
-\DoxyCodeLine{00058\ \textcolor{preprocessor}{\#define\ struct\_align\ 8}}
-\DoxyCodeLine{00059\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00060\ }
-\DoxyCodeLine{00061\ \textcolor{comment}{//\ Memory\ pool\ structure}}
-\DoxyCodeLine{00062\ \textcolor{keyword}{typedef}\ \textcolor{keyword}{struct\ }\_\_attribute\_\_((aligned(struct\_align)))\ sfpool\_t\ \{}
-\DoxyCodeLine{00063\ \ \ uint8\_t\ *buffer;\ \textcolor{comment}{//\ raw}}
-\DoxyCodeLine{00064\ \ \ uint8\_t\ *data;\ \textcolor{comment}{//\ aligned}}
-\DoxyCodeLine{00065\ \ \ uint8\_t\ *free\_list;}
-\DoxyCodeLine{00066\ \ \ uint32\_t\ free\_count;}
-\DoxyCodeLine{00067\ \ \ uint32\_t\ total\_blocks;}
-\DoxyCodeLine{00068\ \ \ uint32\_t\ total\_bytes;}
-\DoxyCodeLine{00069\ \ \ uint32\_t\ block\_size;}
-\DoxyCodeLine{00070\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00071\ \ \ uint32\_t\ *hits;}
-\DoxyCodeLine{00072\ \ \ uint32\_t\ hits\_total;}
-\DoxyCodeLine{00073\ \ \ \textcolor{keywordtype}{size\_t}\ \ \ hits\_bytes;}
-\DoxyCodeLine{00074\ \ \ uint32\_t\ miss\_total;}
-\DoxyCodeLine{00075\ \ \ \textcolor{keywordtype}{size\_t}\ \ \ miss\_bytes;}
-\DoxyCodeLine{00076\ \ \ \textcolor{keywordtype}{size\_t}\ \ \ alloc\_total;}
-\DoxyCodeLine{00077\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00078\ \}\ sfpool\_t;}
-\DoxyCodeLine{00079\ }
-\DoxyCodeLine{00080\ }
-\DoxyCodeLine{00081\ \textcolor{preprocessor}{\#if\ !defined(\_\_MUSL\_\_)}}
-\DoxyCodeLine{00082\ \textcolor{keyword}{static\_assert}(\textcolor{keyword}{sizeof}(ptr\_t)\ ==\ \textcolor{keyword}{sizeof}(\textcolor{keywordtype}{void}*),\ \textcolor{stringliteral}{"{}Unknown\ memory\ pointer\ size\ detected"{}});}
-\DoxyCodeLine{00083\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00084\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{bool}\ \_is\_in\_pool(sfpool\_t\ *pool,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{void}\ *ptr)\ \{}
-\DoxyCodeLine{00085\ \ \ \textcolor{keyword}{volatile}\ ptr\_t\ p\ =\ (ptr\_t)ptr;}
-\DoxyCodeLine{00086\ \ \ \textcolor{keywordflow}{return}(p\ >=\ (ptr\_t)pool-\/>data}
-\DoxyCodeLine{00087\ \ \ \ \ \ \ \ \ \ \&\&\ p\ <\ (ptr\_t)(pool-\/>data\ +\ pool-\/>total\_bytes));}
-\DoxyCodeLine{00088\ \}}
+\DoxyCodeLine{00036\ \textcolor{preprocessor}{\#include\ <errno.h>}}
+\DoxyCodeLine{00037\ \textcolor{preprocessor}{\#ifdef\ \_\_EMSCRIPTEN\_\_}}
+\DoxyCodeLine{00038\ \textcolor{preprocessor}{\#include\ <emscripten.h>}}
+\DoxyCodeLine{00039\ \textcolor{preprocessor}{\#elif\ defined(\_WIN32)}}
+\DoxyCodeLine{00040\ \textcolor{preprocessor}{\#include\ <windows.h>}}
+\DoxyCodeLine{00041\ \textcolor{preprocessor}{\#include\ <bcrypt.h>}}
+\DoxyCodeLine{00042\ \textcolor{preprocessor}{\#else\ }\textcolor{comment}{//\ lucky\ shot\ on\ POSIX}}
+\DoxyCodeLine{00043\ \textcolor{comment}{//\ defined(\_\_unix\_\_)\ ||\ defined(\_\_linux\_\_)\ ||\ defined(\_\_APPLE\_\_)\ ||\ \ defined(\_\_DragonFly\_\_)\ ||\ defined(\_\_FreeBSD\_\_)\ ||\ defined(\_\_NetBSD\_\_)\ ||\ defined(\_\_OpenBSD\_\_)}}
+\DoxyCodeLine{00044\ \textcolor{preprocessor}{\#include\ <unistd.h>}\ \textcolor{comment}{//\ for\ geteuid\ to\ switch\ protected\ memory\ map}}
+\DoxyCodeLine{00045\ \textcolor{preprocessor}{\#include\ <sys/resource.h>}}
+\DoxyCodeLine{00046\ \textcolor{preprocessor}{\#include\ <sys/mman.h>}}
+\DoxyCodeLine{00047\ \textcolor{preprocessor}{\#if\ defined(\_\_linux\_\_)\ ||\ defined(\_\_APPLE\_\_)\ ||\ defined(\_\_sun)}}
+\DoxyCodeLine{00048\ \textcolor{preprocessor}{\#include\ <sys/random.h>}}
+\DoxyCodeLine{00049\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00050\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00051\ }
+\DoxyCodeLine{00052\ \textcolor{comment}{//\ Configuration}}
+\DoxyCodeLine{00053\ \textcolor{preprocessor}{\#define\ PROFILING\ }\textcolor{comment}{//\ Profile\ most\ used\ sizes\ allocated}}
+\DoxyCodeLine{00054\ }
+\DoxyCodeLine{00055\ \textcolor{preprocessor}{\#if\ defined(\_\_x86\_64\_\_)\ ||\ defined(\_M\_X64)\ ||\ defined(\_\_ppc64\_\_)\ ||\ defined(\_\_LP64\_\_)}}
+\DoxyCodeLine{00056\ \textcolor{preprocessor}{\#define\ ptr\_t\ uint64\_t}}
+\DoxyCodeLine{00057\ \textcolor{preprocessor}{\#define\ ptr\_align\ 8}}
+\DoxyCodeLine{00058\ \textcolor{preprocessor}{\#define\ struct\_align\ 16}}
+\DoxyCodeLine{00059\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{00060\ \textcolor{preprocessor}{\#define\ ptr\_t\ uint32\_t}}
+\DoxyCodeLine{00061\ \textcolor{preprocessor}{\#define\ ptr\_align\ 4}}
+\DoxyCodeLine{00062\ \textcolor{preprocessor}{\#define\ struct\_align\ 8}}
+\DoxyCodeLine{00063\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00064\ }
+\DoxyCodeLine{00065\ \textcolor{comment}{//\ Memory\ pool\ structure}}
+\DoxyCodeLine{00066\ \textcolor{keyword}{typedef}\ \textcolor{keyword}{struct\ }\_\_attribute\_\_((aligned(struct\_align)))\ sfpool\_t\ \{}
+\DoxyCodeLine{00067\ \ \ uint8\_t\ *buffer;\ \textcolor{comment}{//\ raw}}
+\DoxyCodeLine{00068\ \ \ uint8\_t\ *data;\ \textcolor{comment}{//\ aligned}}
+\DoxyCodeLine{00069\ \ \ uint8\_t\ *free\_list;}
+\DoxyCodeLine{00070\ \ \ uint32\_t\ free\_count;}
+\DoxyCodeLine{00071\ \ \ uint32\_t\ total\_blocks;}
+\DoxyCodeLine{00072\ \ \ uint32\_t\ total\_bytes;}
+\DoxyCodeLine{00073\ \ \ uint32\_t\ block\_size;}
+\DoxyCodeLine{00074\ \ \ \textcolor{keywordtype}{size\_t}\ arena\_size;}
+\DoxyCodeLine{00075\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
+\DoxyCodeLine{00076\ \ \ uint32\_t\ *hits;}
+\DoxyCodeLine{00077\ \ \ uint32\_t\ hits\_total;}
+\DoxyCodeLine{00078\ \ \ \textcolor{keywordtype}{size\_t}\ \ \ hits\_bytes;}
+\DoxyCodeLine{00079\ \ \ uint32\_t\ miss\_total;}
+\DoxyCodeLine{00080\ \ \ \textcolor{keywordtype}{size\_t}\ \ \ miss\_bytes;}
+\DoxyCodeLine{00081\ \ \ \textcolor{keywordtype}{size\_t}\ \ \ alloc\_total;}
+\DoxyCodeLine{00082\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00083\ \}\ sfpool\_t;}
+\DoxyCodeLine{00084\ }
+\DoxyCodeLine{00085\ }
+\DoxyCodeLine{00086\ \textcolor{preprocessor}{\#if\ !defined(\_\_MUSL\_\_)}}
+\DoxyCodeLine{00087\ \textcolor{keyword}{static\_assert}(\textcolor{keyword}{sizeof}(ptr\_t)\ ==\ \textcolor{keyword}{sizeof}(\textcolor{keywordtype}{void}*),\ \textcolor{stringliteral}{"{}Unknown\ memory\ pointer\ size\ detected"{}});}
+\DoxyCodeLine{00088\ \textcolor{preprocessor}{\#endif}}
 \DoxyCodeLine{00089\ }
-\DoxyCodeLine{00103\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfutil\_zero(\textcolor{keywordtype}{void}\ *ptr,\ uint32\_t\ size)\ \{}
-\DoxyCodeLine{00104\ \ \ \textcolor{keyword}{volatile}\ uint8\_t\ *p\ =\ (\textcolor{keyword}{volatile}\ uint8\_t*)ptr;}
-\DoxyCodeLine{00105\ \ \ \textcolor{keywordflow}{while}\ (size-\/-\/)\ *p++\ =\ 0;}
-\DoxyCodeLine{00106\ \}}
-\DoxyCodeLine{00107\ }
-\DoxyCodeLine{00116\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfutil\_memalign(\textcolor{keyword}{const}\ \textcolor{keywordtype}{void}*\ ptr)\ \{}
-\DoxyCodeLine{00117\ \ \ \ \ \textcolor{keyword}{register}\ ptr\_t\ mask\ =\ ptr\_align\ -\/\ 1;}
-\DoxyCodeLine{00118\ \ \ \ \ ptr\_t\ aligned\ =\ ((ptr\_t)ptr\ +\ mask)\ \&\ \string~mask;}
-\DoxyCodeLine{00119\ \ \ \ \ \textcolor{keywordflow}{return}\ (\textcolor{keywordtype}{void}*)aligned;}
-\DoxyCodeLine{00120\ \}}
-\DoxyCodeLine{00121\ }
-\DoxyCodeLine{00130\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfutil\_secalloc(\textcolor{keywordtype}{size\_t}\ size)\ \{}
-\DoxyCodeLine{00131\ \ \ \ \ \textcolor{comment}{//\ add\ bytes\ to\ every\ allocation\ to\ support\ alignment}}
-\DoxyCodeLine{00132\ \ \ \ \ \textcolor{keywordtype}{size\_t}\ alloc\_size\ =\ size\ +\ ptr\_align;}
-\DoxyCodeLine{00133\ \ \ \ \ \textcolor{keywordtype}{void}\ *res\ =\ NULL;}
-\DoxyCodeLine{00134\ \textcolor{preprocessor}{\#if\ defined(\_\_EMSCRIPTEN\_\_)}}
-\DoxyCodeLine{00135\ \ \ \ \ res\ =\ (uint8\_t\ *)malloc(alloc\_size);}
-\DoxyCodeLine{00136\ \textcolor{preprocessor}{\#elif\ defined(\_WIN32)}}
-\DoxyCodeLine{00137\ \ \ \ \ res\ =\ VirtualAlloc(NULL,\ alloc\_size,}
-\DoxyCodeLine{00138\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ MEM\_COMMIT\ |\ MEM\_RESERVE,\ PAGE\_READWRITE);}
-\DoxyCodeLine{00139\ \textcolor{preprocessor}{\#elif\ defined(\_\_APPLE\_\_)}}
-\DoxyCodeLine{00140\ \ \ \ \ \textcolor{keywordtype}{int}\ flags\ =\ MAP\_PRIVATE\ |\ MAP\_ANONYMOUS\ |\ MAP\_NORESERVE;}
-\DoxyCodeLine{00141\ \ \ \ \ res\ =\ mmap(NULL,\ alloc\_size,\ PROT\_READ\ |\ PROT\_WRITE,\ flags,\ -\/1,\ 0);}
-\DoxyCodeLine{00142\ \ \ \ \ \textcolor{keywordflow}{if}\ (res\ ==\ MAP\_FAILED)\ \textcolor{keywordflow}{return}\ NULL;}
-\DoxyCodeLine{00143\ \ \ \ \ mlock(res,\ alloc\_size);}
-\DoxyCodeLine{00144\ \textcolor{preprocessor}{\#else\ }\textcolor{comment}{//\ assume\ POSIX}}
-\DoxyCodeLine{00145\ \ \ \ \ \textcolor{keywordtype}{int}\ flags\ =\ MAP\_PRIVATE\ |\ MAP\_ANONYMOUS\ |\ MAP\_NORESERVE;}
-\DoxyCodeLine{00146\ \ \ \ \ \textcolor{keyword}{struct\ }rlimit\ rl;}
-\DoxyCodeLine{00147\ \ \ \ \ \textcolor{keywordflow}{if}\ (getrlimit(RLIMIT\_MEMLOCK,\ \&rl)\ ==\ 0)}
-\DoxyCodeLine{00148\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}(alloc\_size<=rl.rlim\_cur)\ flags\ |=\ MAP\_LOCKED;}
-\DoxyCodeLine{00149\ \ \ \ \ res\ =\ mmap(NULL,\ alloc\_size,\ PROT\_READ\ |\ PROT\_WRITE,\ flags,\ -\/1,\ 0);}
-\DoxyCodeLine{00150\ \ \ \ \ \textcolor{keywordflow}{if}\ (res\ ==\ MAP\_FAILED)\ \textcolor{keywordflow}{return}\ NULL;}
-\DoxyCodeLine{00151\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00152\ \ \ \ \ \textcolor{keywordflow}{return}\ res;}
-\DoxyCodeLine{00153\ \}}
-\DoxyCodeLine{00154\ }
-\DoxyCodeLine{00163\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfutil\_secfree(\textcolor{keywordtype}{void}\ *ptr,\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
-\DoxyCodeLine{00164\ \ \ \ \ \textcolor{keywordtype}{size\_t}\ alloc\_size\ =\ size\ +\ ptr\_align;}
-\DoxyCodeLine{00165\ \textcolor{preprocessor}{\#if\ defined(\_\_EMSCRIPTEN\_\_)}}
-\DoxyCodeLine{00166\ \ \ \ \ free(ptr);}
-\DoxyCodeLine{00167\ \textcolor{preprocessor}{\#elif\ defined(\_WIN32)}}
-\DoxyCodeLine{00168\ \ \ \ \ VirtualFree(ptr,\ 0,\ MEM\_RELEASE);}
-\DoxyCodeLine{00169\ \textcolor{preprocessor}{\#else\ }\textcolor{comment}{//\ Posix}}
-\DoxyCodeLine{00170\ \ \ \ \ munmap(ptr,\ alloc\_size);}
-\DoxyCodeLine{00171\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00172\ \}}
-\DoxyCodeLine{00173\ }
- \textcolor{comment}{// End of sfutil group}\DoxyCodeLine{00175\ }
-\DoxyCodeLine{00176\ }
-\DoxyCodeLine{00193\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{size\_t}\ sfpool\_init(sfpool\_t\ *pool,\ \textcolor{keywordtype}{size\_t}\ nmemb,\ \textcolor{keywordtype}{size\_t}\ blocksize)\ \{}
-\DoxyCodeLine{00194\ \ \ \textcolor{keywordflow}{if}\ (pool\ ==\ NULL)\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00195\ \ \ memset(pool,\ 0,\ \textcolor{keyword}{sizeof}(sfpool\_t));}
-\DoxyCodeLine{00196\ \ \ \textcolor{keywordflow}{if}\ (nmemb\ ==\ 0)\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00197\ \ \ \textcolor{keywordflow}{if}\ (blocksize\ <\ \textcolor{keyword}{sizeof}(\textcolor{keywordtype}{void}*))\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00198\ \ \ \textcolor{keywordflow}{if}((blocksize\ \&\ (blocksize\ -\/\ 1))\ !=\ 0)\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00199\ \ \ \textcolor{keywordflow}{if}\ (nmemb\ >\ (SIZE\_MAX\ /\ blocksize))\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00200\ \ \ \textcolor{comment}{//\ SFPool\ blocksize\ must\ be\ a\ power\ of\ two}}
-\DoxyCodeLine{00201\ \ \ \textcolor{keywordtype}{size\_t}\ totalsize\ =\ nmemb\ *\ blocksize;}
-\DoxyCodeLine{00202\ \ \ pool-\/>buffer\ =\ sfutil\_secalloc(totalsize);}
-\DoxyCodeLine{00203\ \ \ \textcolor{keywordflow}{if}\ (pool-\/>buffer\ ==\ NULL)\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00204\ \ \ \textcolor{comment}{//\ Failed\ to\ allocate\ pool\ memory}}
-\DoxyCodeLine{00205\ \ \ pool-\/>data\ \ \ =\ sfutil\_memalign(pool-\/>buffer);}
-\DoxyCodeLine{00206\ \ \ \textcolor{keywordflow}{if}\ (pool-\/>data\ ==\ NULL)\ \textcolor{keywordflow}{return}\ 0;}
-\DoxyCodeLine{00207\ \ \ \textcolor{comment}{//\ Failed\ to\ allocate\ pool\ memory}}
-\DoxyCodeLine{00208\ \ \ pool-\/>total\_bytes\ \ =\ totalsize;}
-\DoxyCodeLine{00209\ \ \ pool-\/>total\_blocks\ =\ nmemb;}
-\DoxyCodeLine{00210\ \ \ pool-\/>block\_size\ \ \ =\ blocksize;}
-\DoxyCodeLine{00211\ \ \ \textcolor{comment}{//\ Initialize\ the\ embedded\ free\ list}}
-\DoxyCodeLine{00212\ \ \ pool-\/>free\_list\ =\ pool-\/>data;}
-\DoxyCodeLine{00213\ \ \ \textcolor{keyword}{register}\ uint32\_t\ i,\ bi;}
-\DoxyCodeLine{00214\ \ \ \textcolor{keywordflow}{for}\ (i\ =\ 0;\ i\ <\ pool-\/>total\_blocks\ -\/\ 1;\ ++i)\ \{}
-\DoxyCodeLine{00215\ \ \ \ \ bi\ =\ i*blocksize;}
-\DoxyCodeLine{00216\ \ \ \ \ *(uint8\_t\ **)(pool-\/>data\ +\ bi)\ =}
-\DoxyCodeLine{00217\ \ \ \ \ \ \ pool-\/>data\ +\ bi\ +\ blocksize;}
-\DoxyCodeLine{00218\ \ \ \}}
-\DoxyCodeLine{00219\ \ \ pool-\/>free\_count\ =\ pool-\/>total\_blocks;}
-\DoxyCodeLine{00220\ \ \ *(uint8\_t\ **)}
-\DoxyCodeLine{00221\ \ \ \ \ (pool-\/>data\ +\ (pool-\/>total\_blocks\ -\/\ 1)\ *\ blocksize)\ =\ NULL;}
-\DoxyCodeLine{00222\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00223\ \ \ pool-\/>miss\_total\ =\ pool-\/>miss\_bytes\ =\ 0;}
-\DoxyCodeLine{00224\ \ \ pool-\/>hits\_total\ =\ pool-\/>hits\_bytes\ =\ 0;}
-\DoxyCodeLine{00225\ \ \ pool-\/>alloc\_total\ =\ 0;}
-\DoxyCodeLine{00226\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00227\ \ \ \textcolor{keywordflow}{return}\ totalsize;}
-\DoxyCodeLine{00228\ \}}
-\DoxyCodeLine{00229\ }
-\DoxyCodeLine{00230\ }
-\DoxyCodeLine{00238\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_teardown(sfpool\_t\ *restrict\ pool)\ \{}
-\DoxyCodeLine{00239\ \ \ \textcolor{comment}{//\ Free\ pool\ memory}}
-\DoxyCodeLine{00240\ \ \ sfutil\_secfree(pool-\/>buffer,\ pool-\/>total\_bytes);}
-\DoxyCodeLine{00241\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00242\ \ \ pool-\/>miss\_total\ =\ pool-\/>miss\_bytes\ =\ 0;}
-\DoxyCodeLine{00243\ \ \ pool-\/>hits\_total\ =\ pool-\/>hits\_bytes\ =\ 0;}
-\DoxyCodeLine{00244\ \ \ pool-\/>alloc\_total\ =\ 0;}
-\DoxyCodeLine{00245\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00246\ \}}
-\DoxyCodeLine{00247\ }
-\DoxyCodeLine{00258\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfpool\_malloc(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
-\DoxyCodeLine{00259\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
-\DoxyCodeLine{00260\ \ \ \textcolor{keywordtype}{void}\ *ptr;}
-\DoxyCodeLine{00261\ \ \ \textcolor{keywordflow}{if}\ (size\ <=\ pool-\/>block\_size}
-\DoxyCodeLine{00262\ \ \ \ \ \ \ \&\&\ pool-\/>free\_list\ !=\ NULL)\ \{}
-\DoxyCodeLine{00263\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00264\ \ \ \ \ pool-\/>hits\_total++;}
-\DoxyCodeLine{00265\ \ \ \ \ pool-\/>hits\_bytes+=size;}
-\DoxyCodeLine{00266\ \ \ \ \ pool-\/>alloc\_total+=size;}
-\DoxyCodeLine{00267\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00268\ \ \ \ \ \textcolor{comment}{//\ Remove\ the\ first\ block\ from\ the\ free\ list}}
-\DoxyCodeLine{00269\ \ \ \ \ uint8\_t\ *block\ =\ pool-\/>free\_list;}
-\DoxyCodeLine{00270\ \ \ \ \ pool-\/>free\_list\ =\ *(uint8\_t\ **)block;}
-\DoxyCodeLine{00271\ \ \ \ \ pool-\/>free\_count-\/-\/\ ;}
-\DoxyCodeLine{00272\ \ \ \ \ \textcolor{keywordflow}{return}\ block;}
-\DoxyCodeLine{00273\ \ \ \}}
-\DoxyCodeLine{00274\ \ \ \textcolor{comment}{//\ Fallback\ to\ system\ malloc\ for\ large\ allocations}}
-\DoxyCodeLine{00275\ \ \ ptr\ =\ malloc(size);}
-\DoxyCodeLine{00276\ \ \ \textcolor{keywordflow}{if}(ptr\ ==\ NULL)\ perror(\textcolor{stringliteral}{"{}system\ malloc\ error"{}});}
-\DoxyCodeLine{00277\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00278\ \ \ pool-\/>miss\_total++;}
-\DoxyCodeLine{00279\ \ \ pool-\/>miss\_bytes+=size;}
-\DoxyCodeLine{00280\ \ \ pool-\/>alloc\_total+=size;}
-\DoxyCodeLine{00281\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00282\ \ \ \textcolor{keywordflow}{return}\ ptr;}
-\DoxyCodeLine{00283\ \}}
-\DoxyCodeLine{00284\ }
-\DoxyCodeLine{00285\ }
-\DoxyCodeLine{00295\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_free(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keywordtype}{void}\ *ptr)\ \{}
-\DoxyCodeLine{00296\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
-\DoxyCodeLine{00297\ \ \ \textcolor{keywordflow}{if}\ (ptr\ ==\ NULL)\ \textcolor{keywordflow}{return};\ \textcolor{comment}{//\ Freeing\ NULL\ is\ a\ no-\/op}}
-\DoxyCodeLine{00298\ \ \ \textcolor{keywordflow}{if}\ (\_is\_in\_pool(pool,ptr))\ \{}
-\DoxyCodeLine{00299\ \textcolor{preprocessor}{\#ifdef\ SECURE\_ZERO}}
-\DoxyCodeLine{00300\ \ \ \ \ \textcolor{comment}{//\ Zero\ the\ user-\/visible\ contents\ before\ restoring\ the\ free-\/list\ link.}}
-\DoxyCodeLine{00301\ \ \ \ \ sfutil\_zero(ptr,\ pool-\/>block\_size);}
-\DoxyCodeLine{00302\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00303\ \ \ \ \ \textcolor{comment}{//\ Add\ the\ block\ back\ to\ the\ free\ list}}
-\DoxyCodeLine{00304\ \ \ \ \ *(uint8\_t\ **)ptr\ =\ pool-\/>free\_list;}
-\DoxyCodeLine{00305\ \ \ \ \ pool-\/>free\_list\ =\ (uint8\_t\ *)ptr;}
-\DoxyCodeLine{00306\ \ \ \ \ pool-\/>free\_count++\ ;}
-\DoxyCodeLine{00307\ \ \ \ \ \textcolor{keywordflow}{return};}
-\DoxyCodeLine{00308\ \ \ \}\ \textcolor{keywordflow}{else}\ \{}
-\DoxyCodeLine{00309\ \ \ \ \ free(ptr);}
-\DoxyCodeLine{00310\ \ \ \}}
-\DoxyCodeLine{00311\ \}}
-\DoxyCodeLine{00312\ }
-\DoxyCodeLine{00313\ }
-\DoxyCodeLine{00326\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfpool\_realloc(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keywordtype}{void}\ *ptr,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
-\DoxyCodeLine{00327\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
-\DoxyCodeLine{00328\ \ \ \textcolor{keywordflow}{if}\ (ptr\ ==\ NULL)\ \{}
-\DoxyCodeLine{00329\ \ \ \ \ \textcolor{keywordflow}{return}\ sfpool\_malloc(pool,\ size);}
-\DoxyCodeLine{00330\ \ \ \}}
-\DoxyCodeLine{00331\ \ \ \textcolor{keywordflow}{if}\ (size\ ==\ 0)\ \{}
-\DoxyCodeLine{00332\ \ \ \ \ sfpool\_free(pool,\ ptr);}
-\DoxyCodeLine{00333\ \ \ \ \ \textcolor{keywordflow}{return}\ NULL;}
-\DoxyCodeLine{00334\ \ \ \}}
-\DoxyCodeLine{00335\ \ \ \textcolor{keywordflow}{if}\ (\_is\_in\_pool((sfpool\_t*)pool,ptr))\ \{}
-\DoxyCodeLine{00336\ \ \ \ \ \textcolor{keywordflow}{if}\ (size\ <=\ pool-\/>block\_size)\ \{}
-\DoxyCodeLine{00337\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00338\ \ \ \ \ \ \ pool-\/>hits\_total++;}
-\DoxyCodeLine{00339\ \ \ \ \ \ \ pool-\/>hits\_bytes+=size;}
-\DoxyCodeLine{00340\ \ \ \ \ \ \ pool-\/>alloc\_total+=size;}
-\DoxyCodeLine{00341\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00342\ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ ptr;\ \textcolor{comment}{//\ No\ need\ to\ reallocate}}
-\DoxyCodeLine{00343\ \ \ \ \ \}\ \textcolor{keywordflow}{else}\ \{}
-\DoxyCodeLine{00344\ \ \ \ \ \ \ \textcolor{keywordtype}{void}\ *new\_ptr\ =\ malloc(size);}
-\DoxyCodeLine{00345\ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (new\_ptr\ ==\ NULL)\ \textcolor{keywordflow}{return}\ NULL;}
-\DoxyCodeLine{00346\ \ \ \ \ \ \ memcpy(new\_ptr,\ ptr,\ pool-\/>block\_size);\ \textcolor{comment}{//\ Copy\ only\ BLOCK\_SIZE\ bytes}}
-\DoxyCodeLine{00347\ \textcolor{preprocessor}{\#ifdef\ SECURE\_ZERO}}
-\DoxyCodeLine{00348\ \ \ \ \ \ \ \textcolor{comment}{//\ Zero\ the\ old\ pool\ block\ before\ relinking\ it\ into\ the\ free\ list.}}
-\DoxyCodeLine{00349\ \ \ \ \ \ \ sfutil\_zero(ptr,\ pool-\/>block\_size);}
-\DoxyCodeLine{00350\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00351\ \ \ \ \ \ \ \textcolor{comment}{//\ Add\ the\ block\ back\ to\ the\ free\ list}}
-\DoxyCodeLine{00352\ \ \ \ \ \ \ *(uint8\_t\ **)ptr\ =\ pool-\/>free\_list;}
-\DoxyCodeLine{00353\ \ \ \ \ \ \ pool-\/>free\_list\ =\ (uint8\_t\ *)ptr;}
-\DoxyCodeLine{00354\ \ \ \ \ \ \ pool-\/>free\_count++\ ;}
-\DoxyCodeLine{00355\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00356\ \ \ pool-\/>miss\_total++;}
-\DoxyCodeLine{00357\ \ \ pool-\/>miss\_bytes+=size;}
-\DoxyCodeLine{00358\ \ \ pool-\/>alloc\_total+=size;}
-\DoxyCodeLine{00359\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00360\ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ new\_ptr;}
-\DoxyCodeLine{00361\ \ \ \ \ \}}
-\DoxyCodeLine{00362\ \ \ \}\ \textcolor{keywordflow}{else}\ \{}
-\DoxyCodeLine{00363\ \ \ \ \ \textcolor{comment}{//\ Handle\ large\ allocations}}
-\DoxyCodeLine{00364\ \ \ \ \ \textcolor{keywordflow}{return}\ realloc(ptr,\ size);}
-\DoxyCodeLine{00365\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00366\ \ \ \ \ pool-\/>miss\_total++;}
-\DoxyCodeLine{00367\ \ \ \ \ pool-\/>miss\_bytes+=size;}
-\DoxyCodeLine{00368\ \ \ \ \ pool-\/>alloc\_total+=size;}
-\DoxyCodeLine{00369\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00370\ \ \ \}}
-\DoxyCodeLine{00371\ \}}
-\DoxyCodeLine{00372\ }
-\DoxyCodeLine{00382\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{int}\ sfpool\_contains(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{void}\ *ptr)\ \{}
-\DoxyCodeLine{00383\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
-\DoxyCodeLine{00384\ \ \ \textcolor{keywordtype}{int}\ res\ =\ 0;}
-\DoxyCodeLine{00385\ \ \ \textcolor{keywordflow}{if}(\ \_is\_in\_pool(pool,ptr)\ )\ res\ =\ 1;}
-\DoxyCodeLine{00386\ \ \ \textcolor{keywordflow}{return}\ res;}
-\DoxyCodeLine{00387\ \}}
-\DoxyCodeLine{00388\ }
-\DoxyCodeLine{00389\ }
-\DoxyCodeLine{00398\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_status(sfpool\_t\ *restrict\ p)\ \{}
-\DoxyCodeLine{00399\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}\(\backslash\)n🌊\ sfpool:\ \%u\ blocks\ \%u\ B\ each\(\backslash\)n"{}},}
-\DoxyCodeLine{00400\ \ \ \ \ \ \ \ \ \ \ p-\/>total\_blocks,\ p-\/>block\_size);}
-\DoxyCodeLine{00401\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
-\DoxyCodeLine{00402\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}🌊\ Total:\ \ \%lu\ K\(\backslash\)n"{}},}
-\DoxyCodeLine{00403\ \ \ \ \ \ \ \ \ \ \ p-\/>alloc\_total/1024);}
-\DoxyCodeLine{00404\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}🌊\ Misses:\ \%lu\ K\ (\%u\ calls)\(\backslash\)n"{}},p-\/>miss\_bytes/1024,p-\/>miss\_total);}
-\DoxyCodeLine{00405\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}🌊\ Hits:\ \ \ \%lu\ K\ (\%u\ calls)\(\backslash\)n"{}},p-\/>hits\_bytes/1024,p-\/>hits\_total);}
-\DoxyCodeLine{00406\ \textcolor{preprocessor}{\#endif}}
-\DoxyCodeLine{00407\ \}}
-\DoxyCodeLine{00408\ }
- \textcolor{comment}{// End of sfpool group}\DoxyCodeLine{00410\ }
-\DoxyCodeLine{00411\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00090\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ uint32\_t\ *sfpool\_live\_sizes(\textcolor{keyword}{const}\ sfpool\_t\ *pool)\ \{}
+\DoxyCodeLine{00091\ \ \ \textcolor{keywordflow}{return}\ (uint32\_t\ *)(pool-\/>data\ +\ pool-\/>total\_bytes);}
+\DoxyCodeLine{00092\ \}}
+\DoxyCodeLine{00093\ }
+\DoxyCodeLine{00094\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{size\_t}\ sfpool\_live\_index(\textcolor{keyword}{const}\ sfpool\_t\ *pool,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{void}\ *ptr)\ \{}
+\DoxyCodeLine{00095\ \ \ \textcolor{keywordflow}{if}\ (pool\ ==\ NULL\ ||\ pool-\/>data\ ==\ NULL\ ||\ ptr\ ==\ NULL)\ \textcolor{keywordflow}{return}\ SIZE\_MAX;}
+\DoxyCodeLine{00096\ \ \ uintptr\_t\ addr\ =\ (uintptr\_t)ptr;}
+\DoxyCodeLine{00097\ \ \ uintptr\_t\ base\ =\ (uintptr\_t)pool-\/>data;}
+\DoxyCodeLine{00098\ \ \ \textcolor{keywordflow}{if}\ (addr\ <\ base)\ \textcolor{keywordflow}{return}\ SIZE\_MAX;}
+\DoxyCodeLine{00099\ \ \ uintptr\_t\ offset\ =\ addr\ -\/\ base;}
+\DoxyCodeLine{00100\ \ \ \textcolor{keywordflow}{if}\ (offset\ >=\ pool-\/>total\_bytes\ ||\ offset\ \%\ pool-\/>block\_size\ !=\ 0)}
+\DoxyCodeLine{00101\ \ \ \ \ \textcolor{keywordflow}{return}\ SIZE\_MAX;}
+\DoxyCodeLine{00102\ \ \ \textcolor{keywordtype}{size\_t}\ index\ =\ offset\ /\ pool-\/>block\_size;}
+\DoxyCodeLine{00103\ \ \ \textcolor{keywordflow}{return}\ sfpool\_live\_sizes(pool)[index]\ !=\ 0\ ?\ index\ :\ SIZE\_MAX;}
+\DoxyCodeLine{00104\ \}}
+\DoxyCodeLine{00105\ }
+\DoxyCodeLine{00106\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
+\DoxyCodeLine{00107\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_record\_request(sfpool\_t\ *pool,\ \textcolor{keywordtype}{size\_t}\ size,\ \textcolor{keywordtype}{bool}\ hit)\ \{}
+\DoxyCodeLine{00108\ \ \ uint32\_t\ *calls\ =\ hit\ ?\ \&pool-\/>hits\_total\ :\ \&pool-\/>miss\_total;}
+\DoxyCodeLine{00109\ \ \ \textcolor{keywordtype}{size\_t}\ *bytes\ =\ hit\ ?\ \&pool-\/>hits\_bytes\ :\ \&pool-\/>miss\_bytes;}
+\DoxyCodeLine{00110\ \ \ \textcolor{keywordflow}{if}\ (*calls\ <\ UINT32\_MAX)\ ++*calls;}
+\DoxyCodeLine{00111\ \ \ *bytes\ +=\ size\ >\ SIZE\_MAX\ -\/\ *bytes\ ?\ SIZE\_MAX\ -\/\ *bytes\ :\ size;}
+\DoxyCodeLine{00112\ \ \ pool-\/>alloc\_total\ +=\ size\ >\ SIZE\_MAX\ -\/\ pool-\/>alloc\_total}
+\DoxyCodeLine{00113\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ ?\ SIZE\_MAX\ -\/\ pool-\/>alloc\_total\ :\ size;}
+\DoxyCodeLine{00114\ \}}
+\DoxyCodeLine{00115\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00116\ }
+\DoxyCodeLine{00118\ }
+\DoxyCodeLine{00119\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{bool}\ sfutil\_random\_fill(uint8\_t\ *dst,\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
+\DoxyCodeLine{00120\ \textcolor{preprocessor}{\#if\ defined(\_\_EMSCRIPTEN\_\_)}}
+\DoxyCodeLine{00121\ \ \ \textcolor{comment}{//\ Keep\ the\ writes\ in\ linear\ memory\ and\ translate\ host\ exceptions\ into\ failure.}}
+\DoxyCodeLine{00122\ \ \ \textcolor{keywordflow}{return}\ EM\_ASM\_INT(\{}
+\DoxyCodeLine{00123\ \ \ \ \ \textcolor{keywordflow}{try}\ \{}
+\DoxyCodeLine{00124\ \ \ \ \ \ \ \textcolor{keyword}{const}\ start\ =\ \$0\ >>>\ 0;}
+\DoxyCodeLine{00125\ \ \ \ \ \ \ \textcolor{keyword}{const}\ end\ =\ start\ +\ (\$1\ >>>\ 0);}
+\DoxyCodeLine{00126\ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (typeof\ require\ ===\ \textcolor{stringliteral}{'function'}\ \&\&\ typeof\ process\ ===\ \textcolor{stringliteral}{'object'}\ \&\&}
+\DoxyCodeLine{00127\ \ \ \ \ \ \ \ \ \ \ process.versions\ \&\&\ process.versions.node)\ \{}
+\DoxyCodeLine{00128\ \ \ \ \ \ \ \ \ require(\textcolor{stringliteral}{'node:crypto'}).randomFillSync(HEAPU8,\ start,\ end\ -\/\ start);}
+\DoxyCodeLine{00129\ \ \ \ \ \ \ \}\ \textcolor{keywordflow}{else}\ \{}
+\DoxyCodeLine{00130\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{for}\ (let\ pos\ =\ start;\ pos\ <\ end;\ pos\ +=\ 65536)\ \{}
+\DoxyCodeLine{00131\ \ \ \ \ \ \ \ \ \ \ globalThis.crypto.getRandomValues(}
+\DoxyCodeLine{00132\ \ \ \ \ \ \ \ \ \ \ \ \ HEAPU8.subarray(pos,\ Math.min(pos\ +\ 65536,\ end)));}
+\DoxyCodeLine{00133\ \ \ \ \ \ \ \ \ \}}
+\DoxyCodeLine{00134\ \ \ \ \ \ \ \}}
+\DoxyCodeLine{00135\ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ 1;}
+\DoxyCodeLine{00136\ \ \ \ \ \}\ \textcolor{keywordflow}{catch}\ (error)\ \{}
+\DoxyCodeLine{00137\ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00138\ \ \ \ \ \}}
+\DoxyCodeLine{00139\ \ \ \},\ dst,\ size)\ !=\ 0;}
+\DoxyCodeLine{00140\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{00141\ \ \ \textcolor{keywordflow}{while}\ (size\ !=\ 0)\ \{}
+\DoxyCodeLine{00142\ \textcolor{preprocessor}{\#if\ defined(\_WIN32)}}
+\DoxyCodeLine{00143\ \ \ \ \ ULONG\ count\ =\ size\ >\ 262144\ ?\ 262144\ :\ (ULONG)size;}
+\DoxyCodeLine{00144\ \ \ \ \ \textcolor{keywordflow}{if}\ (BCryptGenRandom(NULL,\ dst,\ count,\ BCRYPT\_USE\_SYSTEM\_PREFERRED\_RNG)\ !=\ 0)}
+\DoxyCodeLine{00145\ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{false};}
+\DoxyCodeLine{00146\ \textcolor{preprocessor}{\#elif\ defined(\_\_linux\_\_)}}
+\DoxyCodeLine{00147\ \ \ \ \ \textcolor{keywordtype}{size\_t}\ request\ =\ size\ >\ 262144\ ?\ 262144\ :\ size;}
+\DoxyCodeLine{00148\ \ \ \ \ ssize\_t\ count\ =\ getrandom(dst,\ request,\ GRND\_NONBLOCK);}
+\DoxyCodeLine{00149\ \ \ \ \ \textcolor{keywordflow}{if}\ (count\ <\ 0\ \&\&\ errno\ ==\ EINTR)\ \textcolor{keywordflow}{continue};}
+\DoxyCodeLine{00150\ \ \ \ \ \textcolor{keywordflow}{if}\ (count\ <=\ 0)\ \textcolor{keywordflow}{return}\ \textcolor{keyword}{false};}
+\DoxyCodeLine{00151\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{00152\ \ \ \ \ \textcolor{keywordtype}{size\_t}\ count\ =\ size\ >\ 256\ ?\ 256\ :\ size;}
+\DoxyCodeLine{00153\ \ \ \ \ \textcolor{keywordflow}{if}\ (getentropy(dst,\ count)\ !=\ 0)\ \{}
+\DoxyCodeLine{00154\ \ \ \ \ \ \ \textcolor{keywordflow}{if}\ (errno\ ==\ EINTR)\ \textcolor{keywordflow}{continue};}
+\DoxyCodeLine{00155\ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{false};}
+\DoxyCodeLine{00156\ \ \ \ \ \}}
+\DoxyCodeLine{00157\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00158\ \ \ \ \ dst\ +=\ count;}
+\DoxyCodeLine{00159\ \ \ \ \ size\ -\/=\ count;}
+\DoxyCodeLine{00160\ \ \ \}}
+\DoxyCodeLine{00161\ \ \ \textcolor{keywordflow}{return}\ \textcolor{keyword}{true};}
+\DoxyCodeLine{00162\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00163\ \}}
+\DoxyCodeLine{00164\ }
+\DoxyCodeLine{00165\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfutil\_overwrite(\textcolor{keywordtype}{void}\ *ptr,\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
+\DoxyCodeLine{00166\ \ \ \textcolor{keywordflow}{if}\ (sfutil\_random\_fill(ptr,\ size)\ \&\&\ sfutil\_random\_fill(ptr,\ size))\ \textcolor{keywordflow}{return};}
+\DoxyCodeLine{00167\ \ \ \textcolor{comment}{//\ The\ caller\ still\ owns\ the\ storage.\ Run\ no\ cleanup\ that\ could\ release\ it.}}
+\DoxyCodeLine{00168\ \textcolor{preprocessor}{\#ifdef\ \_\_EMSCRIPTEN\_\_}}
+\DoxyCodeLine{00169\ \ \ abort();}
+\DoxyCodeLine{00170\ \textcolor{preprocessor}{\#else}}
+\DoxyCodeLine{00171\ \ \ \_Exit(EXIT\_FAILURE);}
+\DoxyCodeLine{00172\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00173\ \}}
+\DoxyCodeLine{00174\ }
+\DoxyCodeLine{00175\ \textcolor{comment}{//\ Call\ after\ a\ complete\ overwrite\ or\ during\ rollback\ before\ exposure.}}
+\DoxyCodeLine{00176\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_release\_backing(\textcolor{keywordtype}{void}\ *ptr,\ \textcolor{keywordtype}{size\_t}\ extent)\ \{}
+\DoxyCodeLine{00177\ \textcolor{preprocessor}{\#if\ defined(\_\_EMSCRIPTEN\_\_)}}
+\DoxyCodeLine{00178\ \ \ \ \ (void)extent;}
+\DoxyCodeLine{00179\ \ \ \ \ free(ptr);}
+\DoxyCodeLine{00180\ \textcolor{preprocessor}{\#elif\ defined(\_WIN32)}}
+\DoxyCodeLine{00181\ \ \ \ \ (void)extent;}
+\DoxyCodeLine{00182\ \ \ \ \ VirtualFree(ptr,\ 0,\ MEM\_RELEASE);}
+\DoxyCodeLine{00183\ \textcolor{preprocessor}{\#else\ }\textcolor{comment}{//\ Posix}}
+\DoxyCodeLine{00184\ \ \ \ \ munmap(ptr,\ extent);}
+\DoxyCodeLine{00185\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00186\ \}}
+\DoxyCodeLine{00187\ }
+\DoxyCodeLine{00189\ }
+\DoxyCodeLine{00194\ }
+\DoxyCodeLine{00203\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfutil\_zero(\textcolor{keywordtype}{void}\ *ptr,\ uint32\_t\ size)\ \{}
+\DoxyCodeLine{00204\ \ \ \textcolor{keyword}{volatile}\ uint8\_t\ *p\ =\ (\textcolor{keyword}{volatile}\ uint8\_t*)ptr;}
+\DoxyCodeLine{00205\ \ \ \textcolor{keywordflow}{while}\ (size-\/-\/)\ *p++\ =\ 0;}
+\DoxyCodeLine{00206\ \}}
+\DoxyCodeLine{00207\ }
+\DoxyCodeLine{00214\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfutil\_memalign(\textcolor{keyword}{const}\ \textcolor{keywordtype}{void}*\ ptr)\ \{}
+\DoxyCodeLine{00215\ \ \ \ \ uintptr\_t\ mask\ =\ ptr\_align\ -\/\ 1;}
+\DoxyCodeLine{00216\ \ \ \ \ uintptr\_t\ address\ =\ (uintptr\_t)ptr;}
+\DoxyCodeLine{00217\ \ \ \ \ \textcolor{keywordflow}{if}\ (address\ >\ UINTPTR\_MAX\ -\/\ mask)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00218\ \ \ \ \ \textcolor{keywordflow}{return}\ (\textcolor{keywordtype}{void}\ *)((address\ +\ mask)\ \&\ \string~mask);}
+\DoxyCodeLine{00219\ \}}
+\DoxyCodeLine{00220\ }
+\DoxyCodeLine{00230\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfutil\_secalloc(\textcolor{keywordtype}{size\_t}\ size)\ \{}
+\DoxyCodeLine{00231\ \ \ \ \ \textcolor{keywordflow}{if}\ (size\ >\ SIZE\_MAX\ -\/\ ptr\_align)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00232\ \ \ \ \ uint8\_t\ probe;}
+\DoxyCodeLine{00233\ \ \ \ \ \textcolor{keywordflow}{if}\ (!sfutil\_random\_fill(\&probe,\ \textcolor{keyword}{sizeof}(probe)))\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00234\ \ \ \ \ \textcolor{keywordtype}{size\_t}\ alloc\_size\ =\ size\ +\ ptr\_align;}
+\DoxyCodeLine{00235\ \ \ \ \ \textcolor{keywordtype}{void}\ *res\ =\ NULL;}
+\DoxyCodeLine{00236\ \textcolor{preprocessor}{\#if\ defined(\_\_EMSCRIPTEN\_\_)}}
+\DoxyCodeLine{00237\ \ \ \ \ res\ =\ (uint8\_t\ *)malloc(alloc\_size);}
+\DoxyCodeLine{00238\ \textcolor{preprocessor}{\#elif\ defined(\_WIN32)}}
+\DoxyCodeLine{00239\ \ \ \ \ res\ =\ VirtualAlloc(NULL,\ alloc\_size,}
+\DoxyCodeLine{00240\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ MEM\_COMMIT\ |\ MEM\_RESERVE,\ PAGE\_READWRITE);}
+\DoxyCodeLine{00241\ \textcolor{preprocessor}{\#elif\ defined(\_\_APPLE\_\_)}}
+\DoxyCodeLine{00242\ \ \ \ \ \textcolor{keywordtype}{int}\ flags\ =\ MAP\_PRIVATE\ |\ MAP\_ANONYMOUS\ |\ MAP\_NORESERVE;}
+\DoxyCodeLine{00243\ \ \ \ \ res\ =\ mmap(NULL,\ alloc\_size,\ PROT\_READ\ |\ PROT\_WRITE,\ flags,\ -\/1,\ 0);}
+\DoxyCodeLine{00244\ \ \ \ \ \textcolor{keywordflow}{if}\ (res\ ==\ MAP\_FAILED)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00245\ \ \ \ \ mlock(res,\ alloc\_size);}
+\DoxyCodeLine{00246\ \textcolor{preprocessor}{\#else\ }\textcolor{comment}{//\ assume\ POSIX}}
+\DoxyCodeLine{00247\ \ \ \ \ \textcolor{keywordtype}{int}\ flags\ =\ MAP\_PRIVATE\ |\ MAP\_ANONYMOUS\ |\ MAP\_NORESERVE;}
+\DoxyCodeLine{00248\ \ \ \ \ \textcolor{keyword}{struct\ }rlimit\ rl;}
+\DoxyCodeLine{00249\ \ \ \ \ \textcolor{keywordflow}{if}\ (getrlimit(RLIMIT\_MEMLOCK,\ \&rl)\ ==\ 0)}
+\DoxyCodeLine{00250\ \ \ \ \ \ \ \ \ \textcolor{keywordflow}{if}(alloc\_size<=rl.rlim\_cur)\ flags\ |=\ MAP\_LOCKED;}
+\DoxyCodeLine{00251\ \ \ \ \ res\ =\ mmap(NULL,\ alloc\_size,\ PROT\_READ\ |\ PROT\_WRITE,\ flags,\ -\/1,\ 0);}
+\DoxyCodeLine{00252\ \ \ \ \ \textcolor{keywordflow}{if}\ (res\ ==\ MAP\_FAILED)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00253\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00254\ \ \ \ \ \textcolor{keywordflow}{return}\ res;}
+\DoxyCodeLine{00255\ \}}
+\DoxyCodeLine{00256\ }
+\DoxyCodeLine{00265\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfutil\_secfree(\textcolor{keywordtype}{void}\ *ptr,\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
+\DoxyCodeLine{00266\ \ \ \textcolor{keywordflow}{if}\ (ptr\ ==\ NULL\ ||\ size\ >\ SIZE\_MAX\ -\/\ ptr\_align)\ \textcolor{keywordflow}{return};}
+\DoxyCodeLine{00267\ \ \ \textcolor{keywordtype}{size\_t}\ extent\ =\ size\ +\ ptr\_align;}
+\DoxyCodeLine{00268\ \ \ sfutil\_overwrite(ptr,\ extent);}
+\DoxyCodeLine{00269\ \ \ sfpool\_release\_backing(ptr,\ extent);}
+\DoxyCodeLine{00270\ \}}
+\DoxyCodeLine{00271\ \ \textcolor{comment}{//\ End\ of\ sfutil\ group}}
+\DoxyCodeLine{00273\ }
+\DoxyCodeLine{00274\ }
+\DoxyCodeLine{00279\ }
+\DoxyCodeLine{00292\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{size\_t}\ sfpool\_init(sfpool\_t\ *pool,\ \textcolor{keywordtype}{size\_t}\ nmemb,\ \textcolor{keywordtype}{size\_t}\ blocksize)\ \{}
+\DoxyCodeLine{00293\ \ \ \textcolor{keywordflow}{if}\ (pool\ ==\ NULL)\ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00294\ \ \ memset(pool,\ 0,\ \textcolor{keyword}{sizeof}(sfpool\_t));}
+\DoxyCodeLine{00295\ \ \ \textcolor{keywordflow}{if}\ (nmemb\ ==\ 0)\ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00296\ \ \ \textcolor{keywordflow}{if}\ (blocksize\ <\ \textcolor{keyword}{sizeof}(\textcolor{keywordtype}{void}*))\ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00297\ \ \ \textcolor{keywordflow}{if}((blocksize\ \&\ (blocksize\ -\/\ 1))\ !=\ 0)\ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00298\ \ \ \textcolor{keywordflow}{if}\ (nmemb\ >\ SIZE\_MAX\ /\ blocksize\ ||\ nmemb\ >\ UINT32\_MAX\ /\ blocksize)}
+\DoxyCodeLine{00299\ \ \ \ \ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00300\ \ \ \textcolor{keywordtype}{size\_t}\ totalsize\ =\ nmemb\ *\ blocksize;}
+\DoxyCodeLine{00301\ \ \ \textcolor{comment}{//\ The\ aligned\ payload\ keeps\ the\ size\ table\ aligned\ in\ the\ same\ arena.}}
+\DoxyCodeLine{00302\ \ \ \textcolor{keywordflow}{if}\ (nmemb\ >\ (SIZE\_MAX\ -\/\ totalsize)\ /\ \textcolor{keyword}{sizeof}(uint32\_t))\ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00303\ \ \ \textcolor{keywordtype}{size\_t}\ live\_bytes\ =\ nmemb\ *\ \textcolor{keyword}{sizeof}(uint32\_t);}
+\DoxyCodeLine{00304\ \ \ \textcolor{keywordtype}{size\_t}\ arena\_size\ =\ totalsize\ +\ live\_bytes;}
+\DoxyCodeLine{00305\ \ \ uint8\_t\ *buffer\ =\ sfutil\_secalloc(arena\_size);}
+\DoxyCodeLine{00306\ \ \ \textcolor{keywordflow}{if}\ (buffer\ ==\ NULL)\ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00307\ \ \ uint8\_t\ *data\ =\ sfutil\_memalign(buffer);}
+\DoxyCodeLine{00308\ \ \ \textcolor{keywordflow}{if}\ (data\ ==\ NULL)\ \{}
+\DoxyCodeLine{00309\ \ \ \ \ \textcolor{comment}{//\ This\ mapping\ has\ not\ held\ data\ or\ been\ handed\ to\ a\ caller.}}
+\DoxyCodeLine{00310\ \ \ \ \ sfpool\_release\_backing(buffer,\ arena\_size\ +\ ptr\_align);}
+\DoxyCodeLine{00311\ \ \ \ \ \textcolor{keywordflow}{return}\ 0;}
+\DoxyCodeLine{00312\ \ \ \}}
+\DoxyCodeLine{00313\ \ \ memset(data\ +\ totalsize,\ 0,\ live\_bytes);}
+\DoxyCodeLine{00314\ \ \ pool-\/>buffer\ =\ buffer;}
+\DoxyCodeLine{00315\ \ \ pool-\/>data\ =\ data;}
+\DoxyCodeLine{00316\ \ \ pool-\/>arena\_size\ =\ arena\_size;}
+\DoxyCodeLine{00317\ \ \ pool-\/>total\_bytes\ \ =\ totalsize;}
+\DoxyCodeLine{00318\ \ \ pool-\/>total\_blocks\ =\ nmemb;}
+\DoxyCodeLine{00319\ \ \ pool-\/>block\_size\ \ \ =\ blocksize;}
+\DoxyCodeLine{00320\ \ \ \textcolor{comment}{//\ Initialize\ the\ embedded\ free\ list}}
+\DoxyCodeLine{00321\ \ \ pool-\/>free\_list\ =\ pool-\/>data;}
+\DoxyCodeLine{00322\ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keywordtype}{size\_t}\ i\ =\ 0;\ i\ <\ nmemb\ -\/\ 1;\ ++i)\ \{}
+\DoxyCodeLine{00323\ \ \ \ \ uint8\_t\ *block\ =\ data\ +\ i\ *\ blocksize;}
+\DoxyCodeLine{00324\ \ \ \ \ *(uint8\_t\ **)block\ =\ block\ +\ blocksize;}
+\DoxyCodeLine{00325\ \ \ \}}
+\DoxyCodeLine{00326\ \ \ pool-\/>free\_count\ =\ pool-\/>total\_blocks;}
+\DoxyCodeLine{00327\ \ \ *(uint8\_t\ **)}
+\DoxyCodeLine{00328\ \ \ \ \ (pool-\/>data\ +\ (pool-\/>total\_blocks\ -\/\ 1)\ *\ blocksize)\ =\ NULL;}
+\DoxyCodeLine{00329\ \ \ \textcolor{keywordflow}{return}\ totalsize;}
+\DoxyCodeLine{00330\ \}}
+\DoxyCodeLine{00331\ }
+\DoxyCodeLine{00332\ }
+\DoxyCodeLine{00341\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_teardown(sfpool\_t\ *restrict\ pool)\ \{}
+\DoxyCodeLine{00342\ \ \ \textcolor{keywordflow}{if}\ (pool\ ==\ NULL)\ \textcolor{keywordflow}{return};}
+\DoxyCodeLine{00343\ \ \ sfutil\_secfree(pool-\/>buffer,\ pool-\/>arena\_size);}
+\DoxyCodeLine{00344\ \ \ memset(pool,\ 0,\ \textcolor{keyword}{sizeof}(*pool));}
+\DoxyCodeLine{00345\ \}}
+\DoxyCodeLine{00346\ }
+\DoxyCodeLine{00356\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfpool\_malloc(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
+\DoxyCodeLine{00357\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
+\DoxyCodeLine{00358\ \ \ \textcolor{keywordflow}{if}\ (pool\ ==\ NULL\ ||\ pool-\/>data\ ==\ NULL\ ||\ size\ ==\ 0)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00359\ \ \ \textcolor{keywordflow}{if}\ (size\ >\ pool-\/>block\_size\ ||\ pool-\/>free\_list\ ==\ NULL)\ \{}
+\DoxyCodeLine{00360\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
+\DoxyCodeLine{00361\ \ \ \ \ sfpool\_record\_request(pool,\ size,\ \textcolor{keyword}{false});}
+\DoxyCodeLine{00362\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00363\ \ \ \ \ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00364\ \ \ \}}
+\DoxyCodeLine{00365\ \ \ uint8\_t\ *block\ =\ pool-\/>free\_list;}
+\DoxyCodeLine{00366\ \ \ pool-\/>free\_list\ =\ *(uint8\_t\ **)block;}
+\DoxyCodeLine{00367\ \ \ -\/-\/pool-\/>free\_count;}
+\DoxyCodeLine{00368\ \ \ \textcolor{keywordtype}{size\_t}\ index\ =\ ((uintptr\_t)block\ -\/\ (uintptr\_t)pool-\/>data)\ /\ pool-\/>block\_size;}
+\DoxyCodeLine{00369\ \ \ sfpool\_live\_sizes(pool)[index]\ =\ (uint32\_t)size;}
+\DoxyCodeLine{00370\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
+\DoxyCodeLine{00371\ \ \ sfpool\_record\_request(pool,\ size,\ \textcolor{keyword}{true});}
+\DoxyCodeLine{00372\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00373\ \ \ \textcolor{keywordflow}{return}\ block;}
+\DoxyCodeLine{00374\ \}}
+\DoxyCodeLine{00375\ }
+\DoxyCodeLine{00376\ }
+\DoxyCodeLine{00387\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_free(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keywordtype}{void}\ *ptr)\ \{}
+\DoxyCodeLine{00388\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
+\DoxyCodeLine{00389\ \ \ \textcolor{keywordtype}{size\_t}\ index\ =\ sfpool\_live\_index(pool,\ ptr);}
+\DoxyCodeLine{00390\ \ \ \textcolor{keywordflow}{if}\ (index\ ==\ SIZE\_MAX)\ \textcolor{keywordflow}{return};}
+\DoxyCodeLine{00391\ \ \ \textcolor{comment}{//\ Overwrite\ the\ block\ before\ returning\ it\ to\ the\ free\ list.}}
+\DoxyCodeLine{00392\ \ \ sfutil\_overwrite(ptr,\ pool-\/>block\_size);}
+\DoxyCodeLine{00393\ \ \ sfpool\_live\_sizes(pool)[index]\ =\ 0;}
+\DoxyCodeLine{00394\ \ \ *(uint8\_t\ **)ptr\ =\ pool-\/>free\_list;}
+\DoxyCodeLine{00395\ \ \ pool-\/>free\_list\ =\ ptr;}
+\DoxyCodeLine{00396\ \ \ ++pool-\/>free\_count;}
+\DoxyCodeLine{00397\ \}}
+\DoxyCodeLine{00398\ }
+\DoxyCodeLine{00399\ }
+\DoxyCodeLine{00415\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ *sfpool\_realloc(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keywordtype}{void}\ *ptr,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{size\_t}\ size)\ \{}
+\DoxyCodeLine{00416\ \ \ sfpool\_t\ *pool\ =\ (sfpool\_t*)opaque;}
+\DoxyCodeLine{00417\ \ \ \textcolor{keywordflow}{if}\ (ptr\ ==\ NULL)\ \{}
+\DoxyCodeLine{00418\ \ \ \ \ \textcolor{keywordflow}{return}\ sfpool\_malloc(pool,\ size);}
+\DoxyCodeLine{00419\ \ \ \}}
+\DoxyCodeLine{00420\ \ \ \textcolor{keywordflow}{if}\ (size\ ==\ 0)\ \{}
+\DoxyCodeLine{00421\ \ \ \ \ sfpool\_free(pool,\ ptr);}
+\DoxyCodeLine{00422\ \ \ \ \ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00423\ \ \ \}}
+\DoxyCodeLine{00424\ \ \ \textcolor{keywordtype}{size\_t}\ index\ =\ sfpool\_live\_index(pool,\ ptr);}
+\DoxyCodeLine{00425\ \ \ \textcolor{keywordflow}{if}\ (index\ ==\ SIZE\_MAX)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00426\ \ \ \textcolor{keywordtype}{bool}\ fits\ =\ size\ <=\ pool-\/>block\_size;}
+\DoxyCodeLine{00427\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
+\DoxyCodeLine{00428\ \ \ sfpool\_record\_request(pool,\ size,\ fits);}
+\DoxyCodeLine{00429\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00430\ \ \ \textcolor{keywordflow}{if}\ (!fits)\ \textcolor{keywordflow}{return}\ NULL;}
+\DoxyCodeLine{00431\ \ \ uint32\_t\ *current\_size\ =\ \&sfpool\_live\_sizes(pool)[index];}
+\DoxyCodeLine{00432\ \ \ \textcolor{keywordflow}{if}\ (size\ <\ *current\_size)}
+\DoxyCodeLine{00433\ \ \ \ \ sfutil\_overwrite((uint8\_t\ *)ptr\ +\ size,\ *current\_size\ -\/\ size);}
+\DoxyCodeLine{00434\ \ \ *current\_size\ =\ (uint32\_t)size;}
+\DoxyCodeLine{00435\ \ \ \textcolor{keywordflow}{return}\ ptr;}
+\DoxyCodeLine{00436\ \}}
+\DoxyCodeLine{00437\ }
+\DoxyCodeLine{00448\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{int}\ sfpool\_contains(\textcolor{keywordtype}{void}\ *restrict\ opaque,\ \textcolor{keyword}{const}\ \textcolor{keywordtype}{void}\ *ptr)\ \{}
+\DoxyCodeLine{00449\ \ \ \textcolor{keywordflow}{return}\ sfpool\_live\_index(opaque,\ ptr)\ !=\ SIZE\_MAX;}
+\DoxyCodeLine{00450\ \}}
+\DoxyCodeLine{00451\ }
+\DoxyCodeLine{00452\ }
+\DoxyCodeLine{00461\ \textcolor{keyword}{static}\ \textcolor{keyword}{inline}\ \textcolor{keywordtype}{void}\ sfpool\_status(sfpool\_t\ *restrict\ p)\ \{}
+\DoxyCodeLine{00462\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}\(\backslash\)n🌊\ sfpool:\ \%u\ blocks\ \%u\ B\ each\(\backslash\)n"{}},}
+\DoxyCodeLine{00463\ \ \ \ \ \ \ \ \ \ \ p-\/>total\_blocks,\ p-\/>block\_size);}
+\DoxyCodeLine{00464\ \textcolor{preprocessor}{\#ifdef\ PROFILING}}
+\DoxyCodeLine{00465\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}🌊\ Total:\ \ \%zu\ K\(\backslash\)n"{}},}
+\DoxyCodeLine{00466\ \ \ \ \ \ \ \ \ \ \ p-\/>alloc\_total/1024);}
+\DoxyCodeLine{00467\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}🌊\ Misses:\ \%zu\ K\ (\%u\ calls)\(\backslash\)n"{}},p-\/>miss\_bytes/1024,p-\/>miss\_total);}
+\DoxyCodeLine{00468\ \ \ fprintf(stderr,\textcolor{stringliteral}{"{}🌊\ Hits:\ \ \ \%zu\ K\ (\%u\ calls)\(\backslash\)n"{}},p-\/>hits\_bytes/1024,p-\/>hits\_total);}
+\DoxyCodeLine{00469\ \textcolor{preprocessor}{\#endif}}
+\DoxyCodeLine{00470\ \}}
+\DoxyCodeLine{00471\ \ \textcolor{comment}{//\ End\ of\ sfpool\ group}}
+\DoxyCodeLine{00473\ }
+\DoxyCodeLine{00474\ \textcolor{preprocessor}{\#endif}}
 
 \end{DoxyCode}
