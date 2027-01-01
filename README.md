@@ -33,19 +33,59 @@ int main(void) {
         return EXIT_FAILURE;
     }
 
-    int status = getentropy(key, 32);
-    if (status == 0) {
-        /* Use the key here. */
-    }
+    if (getentropy(key, 32) != 0 || !sfpool_lock(&pool)) goto fail;
+    /* Leave the pool locked until you need the key. */
+    if (!sfpool_readonly(&pool)) goto fail;
+    /* Pass key to a function that reads it here. */
+    if (!sfpool_unlock(&pool)) goto fail;
     sfpool_free(&pool, key);
     sfpool_teardown(&pool);
-    return status == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+    return EXIT_SUCCESS;
+
+fail:
+    sfpool_teardown(&pool);
+    return EXIT_FAILURE;
 }
 ```
 
 Save this as `example.c` and compile it with `cc -std=gnu11 example.c -o example`.
 On macOS and iOS, use `CCRandomGenerateBytes` in place of `getentropy`.
 On Windows, use CNG and link with `-lbcrypt` on MinGW.
+
+## Control access to a pool
+
+New pools start writable. You can switch directly between any two modes.
+The addresses and contents of live blocks stay the same.
+
+| Call | Access after success | When to use it |
+| --- | --- | --- |
+| `sfpool_lock(&pool)` | None | While the keys are idle |
+| `sfpool_readonly(&pool)` | Read only | While a function reads a key |
+| `sfpool_unlock(&pool)` | Read and write | Before changing, allocating, resizing or freeing blocks |
+
+Check the `bool` result every time. Repeating the current mode succeeds.
+If the OS refuses a change, stop using all block pointers until a mode
+change succeeds. You can still wipe or tear down the pool.
+
+All three calls apply to **every block and every thread**. Stop other
+users before switching modes. A read from a locked pool or a write to a
+read-only pool can terminate the process. Use separate pools if one key
+must stay locked while another is in use.
+
+In either restricted mode, `sfpool_malloc` and `sfpool_realloc` return
+`NULL` and `sfpool_free` does nothing. Even a resize to zero leaves the
+block live. `sfpool_contains` works in read-only mode and returns zero
+when locked. After a failed OS call, all four functions reject requests.
+
+Sailfish uses `mprotect` on POSIX and `VirtualProtect` on Windows. The
+three calls return `false` on WebAssembly, where the pool stays writable.
+Check your sandbox policy before using them. A filter that blocks
+`mprotect` can kill the process before the call returns.
+
+The bytes stay in plaintext. Page permissions help catch accidental
+access. Native code in the same process can change the permissions too.
+Keep keys in a separate process if you need to isolate them from
+untrusted native code.
 
 ## Size the pool
 
@@ -69,7 +109,7 @@ also take longer to wipe.
   `sfpool_contains` checks whether an address starts a live block. It cannot
   tell whether that address has been reused.
 
-| Request | Result |
+| Request in read/write mode | Result |
 | --- | --- |
 | Allocate zero bytes | Returns `NULL` |
 | Resize a `NULL` pointer | Acts like `sfpool_malloc` |
@@ -85,6 +125,8 @@ For a nonzero resize, check the result before replacing your pointer.
 **Normally, call `sfpool_teardown(&pool)` alone.** It automatically wipes
 every block, the size table and padding twice with fresh random bytes,
 then releases the buffer. You don't need to call `sfpool_wipe` first.
+Both functions restore write access when necessary. If that fails,
+Sailfish exits before releasing the buffer.
 
 Use `sfpool_wipe(&pool)` just before process exit if your sandbox allows
 overwrites but forbids releasing memory. It performs the same wipe and
@@ -112,9 +154,9 @@ an aborted instance.
 | Windows | CNG via BCrypt | Unlocked |
 | Emscripten | Node.js `crypto.randomFillSync` with CommonJS, otherwise Web Crypto | Unlocked |
 
-Page locking aims to keep memory out of swap. Successful setup does not
-guarantee locked pages. Other code in your process can read the pool
-while it is mapped. Sailfish can only wipe the bytes it owns. Copies in
+Page locking aims to keep memory out of swap. It is independent of
+`sfpool_lock`. Successful setup does not guarantee locked pages.
+Sailfish can only wipe the bytes it owns. Copies in
 swap, logs, temporary buffers or other parts of your application may
 survive. A WebAssembly host can read linear memory.
 

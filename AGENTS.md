@@ -9,6 +9,9 @@ header-only with internal linkage. Preserve the public API and Doxygen comments.
 - One pool owns one arena. Keep the pool at its original address and
   serialize access. Check size arithmetic for the payload, live sizes and
   alignment before narrowing or allocating.
+- Access modes cover every block and thread. Keep control state outside
+  the protected pages. Require write access for allocator changes and
+  restore it before wiping. WebAssembly has no page protection.
 - Each request takes one block. Zero, oversize and exhausted requests return
   `NULL` without heap fallback. Only a live block's start address belongs to
   the pool. Failed growth preserves the original pointer and contents.
@@ -25,7 +28,7 @@ header-only with internal linkage. Preserve the public API and Doxygen comments.
 | --- | --- |
 | Bounds and linkage | `make check-bounds` checks block ownership and multiple translation units. |
 | Heap fallback | `make check-denial` runs with and without `NDEBUG`. |
-| Allocator | `make check` includes both targets, six stress cases, failed growth, zeroing and Linux overwrite failures. |
+| Allocator | `make check` includes both targets, access modes, six stress cases, failed growth, zeroing and Linux fault tests. |
 | Lua | `make check-lua` downloads Lua 5.4.7. Check the upstream suite, allocation failure and cleanup after `lua_close`. |
 | WebAssembly | `make wasm` needs Emscripten and Node.js. |
 | Documentation | `doxygen Doxyfile` builds `docs/index.html`. Compile the README example and check that both API pages list all public functions. |

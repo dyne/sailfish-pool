@@ -90,6 +90,67 @@ static void test_init_validation(void) {
   sfpool_teardown(&valid_pool);
 }
 
+static void check_access_rejected(sfpool_t *pool) {
+  assert(!sfpool_lock(pool));
+  assert(!sfpool_readonly(pool));
+  assert(!sfpool_unlock(pool));
+}
+
+#ifndef __EMSCRIPTEN__
+static void check_protected(sfpool_t *pool, uint8_t *block, bool readable) {
+  assert(sfpool_contains(pool, block) == readable);
+  assert(!sfpool_malloc(pool, 1));
+  assert(!sfpool_realloc(pool, NULL, 1));
+  assert(!sfpool_realloc(pool, block, 8));
+  assert(!sfpool_realloc(pool, block, 0));
+  sfpool_free(pool, block);
+  assert(pool->free_count == 1);
+#ifdef _WIN32
+  MEMORY_BASIC_INFORMATION info;
+  assert(VirtualQuery(block, &info, sizeof(info)) == sizeof(info));
+  assert(info.Protect == (readable ? PAGE_READONLY : PAGE_NOACCESS));
+#endif
+}
+#endif
+
+static void test_access(void) {
+  sfpool_t pool = {0};
+  check_access_rejected(NULL);
+  check_access_rejected(&pool);
+  assert(sfpool_init(&pool, 2, 32) == 64);
+  sfpool_t copy = pool;
+  check_access_rejected(&copy);
+  uint8_t *block = sfpool_malloc(&pool, 32);
+  assert(block);
+  memset(block, 0x37, 32);
+#ifdef __EMSCRIPTEN__
+  check_access_rejected(&pool);
+  assert(sfpool_contains(&pool, block));
+#else
+  assert(sfpool_lock(&pool) && sfpool_lock(&pool));
+  check_protected(&pool, block, false);
+  assert(sfpool_readonly(&pool) && sfpool_readonly(&pool));
+  check_protected(&pool, block, true);
+  for (size_t i = 0; i < 32; ++i) assert(block[i] == 0x37);
+  assert(sfpool_unlock(&pool) && sfpool_unlock(&pool));
+  block[31] = 0x98;
+  assert(sfpool_realloc(&pool, block, 32) == block);
+  assert(sfpool_readonly(&pool) && sfpool_lock(&pool));
+  assert(sfpool_unlock(&pool) && block[31] == 0x98);
+  assert(sfpool_lock(&pool));
+#endif
+  sfpool_wipe(&pool);
+  check_access_rejected(&pool);
+  sfpool_teardown(&pool);
+  check_access_rejected(&pool);
+#ifndef __EMSCRIPTEN__
+  assert(sfpool_init(&pool, 2, 32) == 64);
+  assert(sfpool_readonly(&pool));
+  sfpool_teardown(&pool);
+  check_access_rejected(&pool);
+#endif
+}
+
 static void test_wipe(void) {
   sfpool_t pool = {0};
   sfpool_wipe(NULL);
@@ -200,6 +261,7 @@ int main(int argc, char **argv) {
   if(!blocksize) blocksize = 256;
 
   test_init_validation();
+  test_access();
   test_wipe();
   test_pool_trace();
   if (sfpool_init(&pool, blocknum, blocksize) == 0) {
