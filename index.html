@@ -115,7 +115,7 @@ $(function(){initNavTree('index.html','',''); });
 <p><b>Upgrading?</b> Sailfish no longer falls back to the heap. Check for <span class="tt">NULL</span> when a request exceeds the block size or the pool is full. Always resize and free a block through the pool that allocated it.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md0"></a>
 Allocate a session key</h2>
-<p>Copy <span class="tt"><a class="el" href="sfpool_8h_source.html">sfpool.h</a></span> into your project. The header includes the implementation. This Linux and macOS example generates a session key directly in one of eight 32-byte slots.</p>
+<p>Copy <span class="tt"><a class="el" href="sfpool_8h_source.html">sfpool.h</a></span> into your project. The header includes the implementation. This Linux example generates a session key directly in one of eight 32-byte slots.</p>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &lt;unistd.h&gt;</span></div>
 <div class="line"><span class="preprocessor">#include &quot;sfpool.h&quot;</span></div>
 <div class="line"> </div>
@@ -137,11 +137,11 @@ Allocate a session key</h2>
 <div class="line">    <a class="code hl_function" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a>(&amp;pool);</div>
 <div class="line">    <span class="keywordflow">return</span> status == 0 ? EXIT_SUCCESS : EXIT_FAILURE;</div>
 <div class="line">}</div>
-<div class="ttc" id="agroup__sfpool_html_ga101291c577ec8ff1404a37ea9495f78a"><div class="ttname"><a href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a></div><div class="ttdeci">static size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)</div><div class="ttdoc">Reserves a fixed number of equal-sized blocks.</div><div class="ttdef"><b>Definition</b> sfpool.h:304</div></div>
-<div class="ttc" id="agroup__sfpool_html_ga58b2a76eba76f61d05e8ca1ab37326fc"><div class="ttname"><a href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a></div><div class="ttdeci">static void sfpool_free(void *restrict opaque, void *ptr)</div><div class="ttdoc">Overwrites a whole block twice with fresh random bytes before reuse.</div><div class="ttdef"><b>Definition</b> sfpool.h:401</div></div>
-<div class="ttc" id="agroup__sfpool_html_ga8015f579ce2426844646207817574364"><div class="ttname"><a href="group__sfpool.html#ga8015f579ce2426844646207817574364">sfpool_malloc</a></div><div class="ttdeci">static void * sfpool_malloc(void *restrict opaque, const size_t size)</div><div class="ttdoc">Takes one block from the pool.</div><div class="ttdef"><b>Definition</b> sfpool.h:371</div></div>
-<div class="ttc" id="agroup__sfpool_html_gac745cb58f22d15fccbde847d3a9b1047"><div class="ttname"><a href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a></div><div class="ttdeci">static void sfpool_teardown(sfpool_t *restrict pool)</div><div class="ttdoc">Overwrites the entire pool twice and releases its storage.</div><div class="ttdef"><b>Definition</b> sfpool.h:354</div></div>
-</div><!-- fragment --><p>Save this as <span class="tt">example.c</span> and compile it with <span class="tt">cc -std=gnu11 example.c -o example</span>. On Windows, use CNG in place of <span class="tt">getentropy</span> and link with <span class="tt">-lbcrypt</span> on MinGW.</p>
+<div class="ttc" id="agroup__sfpool_html_ga101291c577ec8ff1404a37ea9495f78a"><div class="ttname"><a href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a></div><div class="ttdeci">static size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)</div><div class="ttdoc">Reserves a fixed number of equal-sized blocks.</div><div class="ttdef"><b>Definition</b> sfpool.h:309</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga58b2a76eba76f61d05e8ca1ab37326fc"><div class="ttname"><a href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a></div><div class="ttdeci">static void sfpool_free(void *restrict opaque, void *ptr)</div><div class="ttdoc">Overwrites a whole block twice with fresh random bytes before reuse.</div><div class="ttdef"><b>Definition</b> sfpool.h:406</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga8015f579ce2426844646207817574364"><div class="ttname"><a href="group__sfpool.html#ga8015f579ce2426844646207817574364">sfpool_malloc</a></div><div class="ttdeci">static void * sfpool_malloc(void *restrict opaque, const size_t size)</div><div class="ttdoc">Takes one block from the pool.</div><div class="ttdef"><b>Definition</b> sfpool.h:376</div></div>
+<div class="ttc" id="agroup__sfpool_html_gac745cb58f22d15fccbde847d3a9b1047"><div class="ttname"><a href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a></div><div class="ttdeci">static void sfpool_teardown(sfpool_t *restrict pool)</div><div class="ttdoc">Overwrites the entire pool twice and releases its storage.</div><div class="ttdef"><b>Definition</b> sfpool.h:359</div></div>
+</div><!-- fragment --><p>Save this as <span class="tt">example.c</span> and compile it with <span class="tt">cc -std=gnu11 example.c -o example</span>. On macOS and iOS, use <span class="tt">CCRandomGenerateBytes</span> in place of <span class="tt">getentropy</span>. On Windows, use CNG and link with <span class="tt">-lbcrypt</span> on MinGW.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md1"></a>
 Size the pool</h2>
 <p>Choose a power-of-two block size that fits your largest request and is at least <span class="tt">sizeof(void *)</span>. Each allocation takes one block. Set the block count to the most allocations you expect to hold at once.</p>
@@ -180,7 +180,7 @@ Check the runtime</h2>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">Linux  </td><td class="markdownTableBodyNone">Nonblocking <span class="tt">getrandom</span>  </td><td class="markdownTableBodyNone">Requests <span class="tt">MAP_LOCKED</span> within the soft memlock limit  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">macOS 10.12+  </td><td class="markdownTableBodyNone"><span class="tt">getentropy</span>  </td><td class="markdownTableBodyNone">Attempts <span class="tt">mlock</span> and continues if it fails  </td></tr>
+<td class="markdownTableBodyNone">macOS 10.10+ and iOS 8+  </td><td class="markdownTableBodyNone">CommonCrypto <span class="tt">CCRandomGenerateBytes</span>  </td><td class="markdownTableBodyNone">Attempts <span class="tt">mlock</span> and continues if it fails  </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">Other supported POSIX systems  </td><td class="markdownTableBodyNone"><span class="tt">getentropy</span>, which may block  </td><td class="markdownTableBodyNone">Requests <span class="tt">MAP_LOCKED</span> within the soft memlock limit  </td></tr>
 <tr class="markdownTableRowEven">
