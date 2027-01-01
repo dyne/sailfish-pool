@@ -6,14 +6,16 @@ header-only with internal linkage. Preserve the public API and Doxygen comments.
 
 ## Allocator invariants
 
-- One pool owns one arena. Callers serialize access. Check size arithmetic for
-  the payload, live sizes and alignment before narrowing or allocating.
+- One pool owns one arena. Keep the pool at its original address and
+  serialize access. Check size arithmetic for the payload, live sizes and
+  alignment before narrowing or allocating.
 - Each request takes one block. Zero, oversize and exhausted requests return
   `NULL` without heap fallback. Only a live block's start address belongs to
   the pool. Failed growth preserves the original pointer and contents.
-- Shrink wipes the removed bytes. Free wipes the whole block. Teardown wipes
-  the entire allocation. Finish both random passes before updating the live
-  size, linking a free block or releasing storage. Keep failure injection in tests.
+- Shrink wipes the removed bytes. Free wipes the whole block. Wipe retires
+  the pool without releasing its buffer. Teardown wipes and releases it.
+  Finish both random passes before updating the live size, linking a free
+  block or releasing storage. Keep failure injection in tests.
 - Review allocation and release together on POSIX, Windows and Emscripten.
   Keep profiling accurate. A successful allocation does not prove page locking.
 

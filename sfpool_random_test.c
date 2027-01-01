@@ -129,8 +129,12 @@ static void capture_start(const sfpool_t *pool, uint8_t *raw, size_t extent,
 
 static void capture_check(void) {
   if (capture.pool != NULL) {
-    assert(capture.pool->free_list == capture.head);
-    assert(capture.pool->free_count == capture.free_count);
+    if (capture.passes < 2) {
+      assert(capture.pool->free_list == capture.head);
+      assert(capture.pool->free_count == capture.free_count);
+    } else {
+      assert(!capture.pool->data && !capture.pool->free_list && !capture.pool->free_count);
+    }
     assert(capture.pool->buffer == capture.raw);
   }
   assert(memcmp(capture.raw, capture.expected, capture.extent) == 0);
@@ -233,11 +237,25 @@ static void test_block_retirement(void) {
 static void test_backing_retirement(void) {
   sfpool_t pool;
   shift_mapping = true;
+  const size_t extent = 192 + 3 * sizeof(uint32_t) + ptr_align;
+  assert(sfpool_init(&pool, 3, 64) == 192);
+  assert(sfpool_malloc(&pool, 32));
+  capture_start(&pool, pool.buffer, extent, pool.buffer, extent, false);
+  sfpool_wipe(&pool);
+  sfpool_wipe(&pool);
+  assert(pool.buffer == shifted_backing + 1 && !pool.data && !pool.free_list);
+  check_bytes(pool.buffer, extent, 0xb9);
+  capture_finish();
+  mode = UNAVAILABLE;
+  sfpool_teardown(&pool);
+  assert(pool.buffer == NULL && shifted_backing == NULL);
+  mode = SYSTEM;
+  puts("Wipe covered the whole arena twice and deferred release to teardown.");
+
   assert(sfpool_init(&pool, 3, 64) == 192);
   uint8_t *block = sfpool_malloc(&pool, 32);
   assert(block != NULL);
   memset(block, 0x32, 32);
-  const size_t extent = 192 + 3 * sizeof(uint32_t) + ptr_align;
   assert(pool.data > pool.buffer);
   assert((size_t)(pool.data - pool.buffer) < ptr_align);
   capture_start(&pool, pool.buffer, extent, pool.buffer, extent, true);
@@ -285,10 +303,10 @@ static void test_failed_setup(void) {
   puts("Unavailable random source rejected setup before mapping.");
 }
 
-enum release_route { BLOCK_FREE, RESIZE_ZERO, SHRINK, TEARDOWN, RAW_UTILITY };
+enum release_route { BLOCK_FREE, RESIZE_ZERO, SHRINK, WIPE, TEARDOWN, RAW_UTILITY };
 
 static void test_release_failure(unsigned pass, enum release_route route) {
-  const char *names[] = {"free", "resize to zero", "shrink", "teardown", "backing utility"};
+  const char *names[] = {"free", "resize to zero", "shrink", "wipe", "teardown", "backing utility"};
   pid_t child = fork();
   assert(child >= 0);
   if (child == 0) {
@@ -304,6 +322,7 @@ static void test_release_failure(unsigned pass, enum release_route route) {
       case BLOCK_FREE: sfpool_free(&pool, block); break;
       case RESIZE_ZERO: sfpool_realloc(&pool, block, 0); break;
       case SHRINK: sfpool_realloc(&pool, block, 16); break;
+      case WIPE: sfpool_wipe(&pool); break;
       case TEARDOWN: sfpool_teardown(&pool); break;
       case RAW_UTILITY: sfutil_secfree(pool.buffer, pool.arena_size); break;
     }
