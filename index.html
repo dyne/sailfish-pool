@@ -129,24 +129,50 @@ Allocate a session key</h2>
 <div class="line">        <span class="keywordflow">return</span> EXIT_FAILURE;</div>
 <div class="line">    }</div>
 <div class="line"> </div>
-<div class="line">    <span class="keywordtype">int</span> status = getentropy(key, 32);</div>
-<div class="line">    <span class="keywordflow">if</span> (status == 0) {</div>
-<div class="line">        <span class="comment">/* Use the key here. */</span></div>
-<div class="line">    }</div>
+<div class="line">    <span class="keywordflow">if</span> (getentropy(key, 32) != 0 || !<a class="code hl_function" href="group__sfpool.html#ga1dbaa06e66850a3a5e746d4d103a3313">sfpool_lock</a>(&amp;pool)) <span class="keywordflow">goto</span> fail;</div>
+<div class="line">    <span class="comment">/* Leave the pool locked until you need the key. */</span></div>
+<div class="line">    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__sfpool.html#ga61ccd4eec4b5278fa28799dda7ded9e8">sfpool_readonly</a>(&amp;pool)) <span class="keywordflow">goto</span> fail;</div>
+<div class="line">    <span class="comment">/* Pass key to a function that reads it here. */</span></div>
+<div class="line">    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__sfpool.html#gaf1c0c959ab37a17321d8ac6807e28029">sfpool_unlock</a>(&amp;pool)) <span class="keywordflow">goto</span> fail;</div>
 <div class="line">    <a class="code hl_function" href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a>(&amp;pool, key);</div>
 <div class="line">    <a class="code hl_function" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a>(&amp;pool);</div>
-<div class="line">    <span class="keywordflow">return</span> status == 0 ? EXIT_SUCCESS : EXIT_FAILURE;</div>
+<div class="line">    <span class="keywordflow">return</span> EXIT_SUCCESS;</div>
+<div class="line"> </div>
+<div class="line">fail:</div>
+<div class="line">    <a class="code hl_function" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a>(&amp;pool);</div>
+<div class="line">    <span class="keywordflow">return</span> EXIT_FAILURE;</div>
 <div class="line">}</div>
-<div class="ttc" id="agroup__sfpool_html_ga101291c577ec8ff1404a37ea9495f78a"><div class="ttname"><a href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a></div><div class="ttdeci">static size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)</div><div class="ttdoc">Reserves a fixed number of equal-sized blocks.</div><div class="ttdef"><b>Definition</b> sfpool.h:322</div></div>
-<div class="ttc" id="agroup__sfpool_html_ga58b2a76eba76f61d05e8ca1ab37326fc"><div class="ttname"><a href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a></div><div class="ttdeci">static void sfpool_free(void *restrict opaque, void *ptr)</div><div class="ttdoc">Overwrites a whole block twice with fresh random bytes before reuse.</div><div class="ttdef"><b>Definition</b> sfpool.h:449</div></div>
-<div class="ttc" id="agroup__sfpool_html_ga8015f579ce2426844646207817574364"><div class="ttname"><a href="group__sfpool.html#ga8015f579ce2426844646207817574364">sfpool_malloc</a></div><div class="ttdeci">static void * sfpool_malloc(void *restrict opaque, const size_t size)</div><div class="ttdoc">Takes one block from the pool.</div><div class="ttdef"><b>Definition</b> sfpool.h:419</div></div>
-<div class="ttc" id="agroup__sfpool_html_gac745cb58f22d15fccbde847d3a9b1047"><div class="ttname"><a href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a></div><div class="ttdeci">static void sfpool_teardown(sfpool_t *restrict pool)</div><div class="ttdoc">Wipes the entire pool and releases its buffer.</div><div class="ttdef"><b>Definition</b> sfpool.h:400</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga101291c577ec8ff1404a37ea9495f78a"><div class="ttname"><a href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a></div><div class="ttdeci">static size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)</div><div class="ttdoc">Reserves a fixed number of equal-sized blocks.</div><div class="ttdef"><b>Definition</b> sfpool.h:354</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga1dbaa06e66850a3a5e746d4d103a3313"><div class="ttname"><a href="group__sfpool.html#ga1dbaa06e66850a3a5e746d4d103a3313">sfpool_lock</a></div><div class="ttdeci">static bool sfpool_lock(sfpool_t *pool)</div><div class="ttdoc">Prevents reads and writes to the whole pool, preserving its contents.</div><div class="ttdef"><b>Definition</b> sfpool.h:409</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga58b2a76eba76f61d05e8ca1ab37326fc"><div class="ttname"><a href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a></div><div class="ttdeci">static void sfpool_free(void *restrict opaque, void *ptr)</div><div class="ttdoc">Overwrites a whole block twice with fresh random bytes before reuse.</div><div class="ttdef"><b>Definition</b> sfpool.h:527</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga61ccd4eec4b5278fa28799dda7ded9e8"><div class="ttname"><a href="group__sfpool.html#ga61ccd4eec4b5278fa28799dda7ded9e8">sfpool_readonly</a></div><div class="ttdeci">static bool sfpool_readonly(sfpool_t *pool)</div><div class="ttdoc">Allows reads and prevents writes to every block.</div><div class="ttdef"><b>Definition</b> sfpool.h:422</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga8015f579ce2426844646207817574364"><div class="ttname"><a href="group__sfpool.html#ga8015f579ce2426844646207817574364">sfpool_malloc</a></div><div class="ttdeci">static void * sfpool_malloc(void *restrict opaque, const size_t size)</div><div class="ttdoc">Takes one block from the pool.</div><div class="ttdef"><b>Definition</b> sfpool.h:495</div></div>
+<div class="ttc" id="agroup__sfpool_html_gac745cb58f22d15fccbde847d3a9b1047"><div class="ttname"><a href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a></div><div class="ttdeci">static void sfpool_teardown(sfpool_t *restrict pool)</div><div class="ttdoc">Wipes the entire pool and releases its buffer.</div><div class="ttdef"><b>Definition</b> sfpool.h:475</div></div>
+<div class="ttc" id="agroup__sfpool_html_gaf1c0c959ab37a17321d8ac6807e28029"><div class="ttname"><a href="group__sfpool.html#gaf1c0c959ab37a17321d8ac6807e28029">sfpool_unlock</a></div><div class="ttdeci">static bool sfpool_unlock(sfpool_t *pool)</div><div class="ttdoc">Restores reads, writes and allocator operations for the whole pool.</div><div class="ttdef"><b>Definition</b> sfpool.h:432</div></div>
 </div><!-- fragment --><p>Save this as <span class="tt">example.c</span> and compile it with <span class="tt">cc -std=gnu11 example.c -o example</span>. On macOS and iOS, use <span class="tt">CCRandomGenerateBytes</span> in place of <span class="tt">getentropy</span>. On Windows, use CNG and link with <span class="tt">-lbcrypt</span> on MinGW.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md1"></a>
+Control access to a pool</h2>
+<p>New pools start writable. You can switch directly between any two modes. The addresses and contents of live blocks stay the same.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Call  </th><th class="markdownTableHeadNone">Access after success  </th><th class="markdownTableHeadNone">When to use it  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt"><a class="el" href="group__sfpool.html#ga1dbaa06e66850a3a5e746d4d103a3313" title="Prevents reads and writes to the whole pool, preserving its contents.">sfpool_lock</a>(&amp;pool)</span>  </td><td class="markdownTableBodyNone">None  </td><td class="markdownTableBodyNone">While the keys are idle  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt"><a class="el" href="group__sfpool.html#ga61ccd4eec4b5278fa28799dda7ded9e8" title="Allows reads and prevents writes to every block.">sfpool_readonly</a>(&amp;pool)</span>  </td><td class="markdownTableBodyNone">Read only  </td><td class="markdownTableBodyNone">While a function reads a key  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt"><a class="el" href="group__sfpool.html#gaf1c0c959ab37a17321d8ac6807e28029" title="Restores reads, writes and allocator operations for the whole pool.">sfpool_unlock</a>(&amp;pool)</span>  </td><td class="markdownTableBodyNone">Read and write  </td><td class="markdownTableBodyNone">Before changing, allocating, resizing or freeing blocks  </td></tr>
+</table>
+<p>Check the <span class="tt">bool</span> result every time. Repeating the current mode succeeds. If the OS refuses a change, stop using all block pointers until a mode change succeeds. You can still wipe or tear down the pool.</p>
+<p>All three calls apply to <b>every block and every thread</b>. Stop other users before switching modes. A read from a locked pool or a write to a read-only pool can terminate the process. Use separate pools if one key must stay locked while another is in use.</p>
+<p>In either restricted mode, <span class="tt"><a class="el" href="group__sfpool.html#ga8015f579ce2426844646207817574364" title="Takes one block from the pool.">sfpool_malloc</a></span> and <span class="tt"><a class="el" href="group__sfpool.html#gac38a06537dc4a112bef182160fd4879f" title="Resizes a live block in place.">sfpool_realloc</a></span> return <span class="tt">NULL</span> and <span class="tt"><a class="el" href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc" title="Overwrites a whole block twice with fresh random bytes before reuse.">sfpool_free</a></span> does nothing. Even a resize to zero leaves the block live. <span class="tt"><a class="el" href="group__sfpool.html#ga5f51d10295de59ad4b444454ab6a39c7" title="Checks if a pointer is the start of a live block in this pool.">sfpool_contains</a></span> works in read-only mode and returns zero when locked. After a failed OS call, all four functions reject requests.</p>
+<p>Sailfish uses <span class="tt">mprotect</span> on POSIX and <span class="tt">VirtualProtect</span> on Windows. The three calls return <span class="tt">false</span> on WebAssembly, where the pool stays writable. Check your sandbox policy before using them. A filter that blocks <span class="tt">mprotect</span> can kill the process before the call returns.</p>
+<p>The bytes stay in plaintext. Page permissions help catch accidental access. Native code in the same process can change the permissions too. Keep keys in a separate process if you need to isolate them from untrusted native code.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md2"></a>
 Size the pool</h2>
 <p>Choose a power-of-two block size that fits your largest request and is at least <span class="tt">sizeof(void *)</span>. Each allocation takes one block. Set the block count to the most allocations you expect to hold at once.</p>
 <p><span class="tt"><a class="el" href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a" title="Reserves a fixed number of equal-sized blocks.">sfpool_init</a></span> returns the payload size in bytes, or zero on failure. The payload must fit in <span class="tt">UINT32_MAX</span>. Budget another four bytes per block plus <span class="tt">ptr_align</span> bytes per pool, before platform page rounding. Larger blocks also take longer to wipe.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md2"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md3"></a>
 Handle secrets</h2>
 <ul>
 <li>Write directly into the block. Initialize every byte you read, including any bytes added by a resize. New storage can contain a free-list pointer.</li>
@@ -155,7 +181,7 @@ Handle secrets</h2>
 </ul>
 <table class="markdownTable">
 <tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Request  </th><th class="markdownTableHeadNone">Result  </th></tr>
+<th class="markdownTableHeadNone">Request in read/write mode  </th><th class="markdownTableHeadNone">Result  </th></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">Allocate zero bytes  </td><td class="markdownTableBodyNone">Returns <span class="tt">NULL</span>  </td></tr>
 <tr class="markdownTableRowEven">
@@ -170,12 +196,12 @@ Handle secrets</h2>
 <td class="markdownTableBodyNone">Resize a live block to zero  </td><td class="markdownTableBodyNone">Frees the block and returns <span class="tt">NULL</span>  </td></tr>
 </table>
 <p>For a nonzero resize, check the result before replacing your pointer.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md3"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md4"></a>
 Wipe or release the pool</h2>
-<p><b>Normally, call <span class="tt"><a class="el" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown</a>(&amp;pool)</span> alone.</b> It automatically wipes every block, the size table and padding twice with fresh random bytes, then releases the buffer. You don't need to call <span class="tt"><a class="el" href="group__sfpool.html#ga27057df826f0ded05cd9e9671c8ffcc6" title="Wipes the pool before process exit without freeing its buffer.">sfpool_wipe</a></span> first.</p>
+<p><b>Normally, call <span class="tt"><a class="el" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown</a>(&amp;pool)</span> alone.</b> It automatically wipes every block, the size table and padding twice with fresh random bytes, then releases the buffer. You don't need to call <span class="tt"><a class="el" href="group__sfpool.html#ga27057df826f0ded05cd9e9671c8ffcc6" title="Wipes the pool before process exit without freeing its buffer.">sfpool_wipe</a></span> first. Both functions restore write access when necessary. If that fails, Sailfish exits before releasing the buffer.</p>
 <p>Use <span class="tt"><a class="el" href="group__sfpool.html#ga27057df826f0ded05cd9e9671c8ffcc6" title="Wipes the pool before process exit without freeing its buffer.">sfpool_wipe</a>(&amp;pool)</span> just before process exit if your sandbox allows overwrites but forbids releasing memory. It performs the same wipe and leaves the buffer allocated. The pool can no longer serve requests. If execution continues, call <span class="tt"><a class="el" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown</a></span> to release the buffer before reinitializing the pool.</p>
 <p>Stop all users first. Discard every block pointer after either call. Both calls tolerate <span class="tt">NULL</span>, a zero-initialized pool, failed initialization and repeated cleanup. Keep the pool structure alive until cleanup finishes. Never free or unmap its buffer yourself.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md4"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md5"></a>
 Check the runtime</h2>
 <p>Keep the system random source available until teardown. If the initial probe fails, pool setup fails. If either overwrite fails, Sailfish exits the native process immediately or aborts the WebAssembly instance. Discard an aborted instance.</p>
 <table class="markdownTable">
@@ -192,13 +218,13 @@ Check the runtime</h2>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">Emscripten  </td><td class="markdownTableBodyNone">Node.js <span class="tt">crypto.randomFillSync</span> with CommonJS, otherwise Web Crypto  </td><td class="markdownTableBodyNone">Unlocked  </td></tr>
 </table>
-<p>Page locking aims to keep memory out of swap. Successful setup does not guarantee locked pages. Other code in your process can read the pool while it is mapped. Sailfish can only wipe the bytes it owns. Copies in swap, logs, temporary buffers or other parts of your application may survive. A WebAssembly host can read linear memory.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md5"></a>
+<p>Page locking aims to keep memory out of swap. It is independent of <span class="tt"><a class="el" href="group__sfpool.html#ga1dbaa06e66850a3a5e746d4d103a3313" title="Prevents reads and writes to the whole pool, preserving its contents.">sfpool_lock</a></span>. Successful setup does not guarantee locked pages. Sailfish can only wipe the bytes it owns. Copies in swap, logs, temporary buffers or other parts of your application may survive. A WebAssembly host can read linear memory.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md6"></a>
 Reference and tests</h2>
 <p>See the <a href="https://dyne.org/sailfish-pool/group__sfpool.html">pool API</a> and <a href="https://dyne.org/sailfish-pool/group__sfutil.html">memory utilities</a>.</p>
 <p>Run <span class="tt">make check</span> for native tests, <span class="tt">make check-lua</span> for the Lua allocator and <span class="tt">make wasm</span> for Emscripten and Node.js. The native and WebAssembly tests replay the same requests across two pools. After each request they check ownership, free counts and every live byte, even when a resize fails.</p>
 <p>Build the reference with <span class="tt">doxygen Doxyfile</span> and open <span class="tt">docs/index.html</span>.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md6"></a>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md7"></a>
 License</h2>
 <p>Copyright (C) 2025 Dyne.org foundation</p>
 <p>Designed and written by <a href="https://jaromil.dyne.org">Jaromil</a>.</p>

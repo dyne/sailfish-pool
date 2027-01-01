@@ -115,6 +115,12 @@ $(function(){initNavTree('group__sfpool.html','',''); });
 Functions</h2></td></tr>
 <tr class="memitem:ga101291c577ec8ff1404a37ea9495f78a" id="r_ga101291c577ec8ff1404a37ea9495f78a"><td class="memItemLeft" align="right" valign="top">static size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a> (sfpool_t *pool, size_t nmemb, size_t blocksize)</td></tr>
 <tr class="memdesc:ga101291c577ec8ff1404a37ea9495f78a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserves a fixed number of equal-sized blocks.  <br /></td></tr>
+<tr class="memitem:ga1dbaa06e66850a3a5e746d4d103a3313" id="r_ga1dbaa06e66850a3a5e746d4d103a3313"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga1dbaa06e66850a3a5e746d4d103a3313">sfpool_lock</a> (sfpool_t *pool)</td></tr>
+<tr class="memdesc:ga1dbaa06e66850a3a5e746d4d103a3313"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prevents reads and writes to the whole pool, preserving its contents.  <br /></td></tr>
+<tr class="memitem:ga61ccd4eec4b5278fa28799dda7ded9e8" id="r_ga61ccd4eec4b5278fa28799dda7ded9e8"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga61ccd4eec4b5278fa28799dda7ded9e8">sfpool_readonly</a> (sfpool_t *pool)</td></tr>
+<tr class="memdesc:ga61ccd4eec4b5278fa28799dda7ded9e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allows reads and prevents writes to every block.  <br /></td></tr>
+<tr class="memitem:gaf1c0c959ab37a17321d8ac6807e28029" id="r_gaf1c0c959ab37a17321d8ac6807e28029"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaf1c0c959ab37a17321d8ac6807e28029">sfpool_unlock</a> (sfpool_t *pool)</td></tr>
+<tr class="memdesc:gaf1c0c959ab37a17321d8ac6807e28029"><td class="mdescLeft">&#160;</td><td class="mdescRight">Restores reads, writes and allocator operations for the whole pool.  <br /></td></tr>
 <tr class="memitem:ga27057df826f0ded05cd9e9671c8ffcc6" id="r_ga27057df826f0ded05cd9e9671c8ffcc6"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga27057df826f0ded05cd9e9671c8ffcc6">sfpool_wipe</a> (sfpool_t *restrict pool)</td></tr>
 <tr class="memdesc:ga27057df826f0ded05cd9e9671c8ffcc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wipes the pool before process exit without freeing its buffer.  <br /></td></tr>
 <tr class="memitem:gac745cb58f22d15fccbde847d3a9b1047" id="r_gac745cb58f22d15fccbde847d3a9b1047"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a> (sfpool_t *restrict pool)</td></tr>
@@ -161,7 +167,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Checks if a pointer is the start of a live block in this pool. </p>
-<p>A raw pointer carries no allocation generation. If an address is reused, the caller must discard all pointers from the former allocation.</p>
+<p>A raw pointer carries no allocation generation. If an address is reused, the caller must discard all pointers from the former allocation. Works in read-only mode. Returns zero while locked or if the last protection change failed.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
@@ -201,7 +207,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Overwrites a whole block twice with fresh random bytes before reuse. </p>
-<p>Pass the start of a live block from this pool. NULL, interior pointers and foreign addresses have no effect. Discard all aliases after release.</p>
+<p>Pass the start of a live block from this pool. NULL, interior pointers and foreign addresses have no effect. Outside read/write mode this call does nothing. Discard all aliases after release.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
@@ -258,6 +264,41 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ga1dbaa06e66850a3a5e746d4d103a3313" name="ga1dbaa06e66850a3a5e746d4d103a3313"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga1dbaa06e66850a3a5e746d4d103a3313">&#9670;&#160;</a></span>sfpool_lock()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool sfpool_lock </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *</td>          <td class="paramname"><span class="paramname"><em>pool</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Prevents reads and writes to the whole pool, preserving its contents. </p>
+<p>This changes page permissions for every thread. It neither encrypts the bytes nor locks pages in RAM. Stop all users before changing access. A direct access through a block pointer can fault while the pool is locked. Repeating a successful mode change is safe. Check every return value. After a system error, stop using block pointers until a change succeeds.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pool</td><td>Original live pool. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True on success. False for an inactive pool, a copy, a system error or WebAssembly, where all three access functions are unsupported. </dd></dl>
+
+</div>
+</div>
 <a id="ga8015f579ce2426844646207817574364" name="ga8015f579ce2426844646207817574364"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga8015f579ce2426844646207817574364">&#9670;&#160;</a></span>sfpool_malloc()</h2>
 
@@ -286,7 +327,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Takes one block from the pool. </p>
-<p>Initialize the requested bytes before reading them. The block may still contain a free-list pointer. Release it with <a class="el" href="#ga58b2a76eba76f61d05e8ca1ab37326fc" title="Overwrites a whole block twice with fresh random bytes before reuse.">sfpool_free()</a>. Zero, oversize and exhausted requests return NULL.</p>
+<p>Initialize the requested bytes before reading them. The block may still contain a free-list pointer. Release it with <a class="el" href="#ga58b2a76eba76f61d05e8ca1ab37326fc" title="Overwrites a whole block twice with fresh random bytes before reuse.">sfpool_free()</a>. Zero, oversize and exhausted requests return NULL. Allocation requires read/write mode.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
@@ -295,6 +336,41 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to the allocated memory block, or NULL on failure. </dd></dl>
+
+</div>
+</div>
+<a id="ga61ccd4eec4b5278fa28799dda7ded9e8" name="ga61ccd4eec4b5278fa28799dda7ded9e8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga61ccd4eec4b5278fa28799dda7ded9e8">&#9670;&#160;</a></span>sfpool_readonly()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool sfpool_readonly </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *</td>          <td class="paramname"><span class="paramname"><em>pool</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Allows reads and prevents writes to every block. </p>
+<p>Call directly from either locked or writable mode. The same restrictions as <a class="el" href="#ga1dbaa06e66850a3a5e746d4d103a3313" title="Prevents reads and writes to the whole pool, preserving its contents.">sfpool_lock()</a> apply. A direct write can fault.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pool</td><td>Original live pool. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the pool is now read-only. False on failure or WebAssembly. </dd></dl>
 
 </div>
 </div>
@@ -331,7 +407,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Resizes a live block in place. </p>
-<p>Passing NULL as the old pointer is equivalent to sfpool_malloc. A zero size releases a live block and returns NULL. Resizing within the block's capacity keeps the same address. Shrinking overwrites the retired tail twice and preserves the live prefix. Newly exposed bytes on growth are unspecified. If growth exceeds the block size, the allocation and its bytes are retained and NULL is returned.</p>
+<p>Passing NULL as the old pointer is equivalent to sfpool_malloc. A zero size releases a live block and returns NULL. Resizing within the block's capacity keeps the same address. Shrinking overwrites the retired tail twice and preserves the live prefix. Newly exposed bytes on growth are unspecified. If growth exceeds the block size, the allocation and its bytes are retained and NULL is returned. Outside read/write mode every request returns NULL and leaves the original block intact, including a request for zero bytes.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
@@ -411,6 +487,40 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="gaf1c0c959ab37a17321d8ac6807e28029" name="gaf1c0c959ab37a17321d8ac6807e28029"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaf1c0c959ab37a17321d8ac6807e28029">&#9670;&#160;</a></span>sfpool_unlock()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool sfpool_unlock </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *</td>          <td class="paramname"><span class="paramname"><em>pool</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Restores reads, writes and allocator operations for the whole pool. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pool</td><td>Original live pool. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the pool is now writable. False on failure or WebAssembly. </dd></dl>
+
+</div>
+</div>
 <a id="ga27057df826f0ded05cd9e9671c8ffcc6" name="ga27057df826f0ded05cd9e9671c8ffcc6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga27057df826f0ded05cd9e9671c8ffcc6">&#9670;&#160;</a></span>sfpool_wipe()</h2>
 
@@ -435,7 +545,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Wipes the pool before process exit without freeing its buffer. </p>
-<p>Use this when the process can overwrite memory but cannot release it. Stop all users first. Two random passes cover every block, the size table and padding. All block pointers become invalid. The pool rejects further allocations. Only <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown()</a> can release the buffer.</p>
+<p>Use this when the process can overwrite memory but cannot release it. Stop all users first. Two random passes cover every block, the size table and padding. All block pointers become invalid. The pool rejects further allocations. Only <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown()</a> can release the buffer. Wipe and teardown restore write access when needed. If the OS denies it, the process exits without releasing unwiped storage.</p>
 <p>Normally call <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown()</a> alone. It already calls <a class="el" href="#ga27057df826f0ded05cd9e9671c8ffcc6" title="Wipes the pool before process exit without freeing its buffer.">sfpool_wipe()</a>. NULL, zero-initialized, failed, wiped and torn-down pools are ignored. The pool structure itself must still exist.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
