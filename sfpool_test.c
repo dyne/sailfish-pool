@@ -90,6 +90,70 @@ static void test_init_validation(void) {
   sfpool_teardown(&valid_pool);
 }
 
+// Replay the same requests on every platform, independent of libc's rand().
+// Two blocks per pool and a third request slot let us test exhaustion.
+static void test_pool_trace(void) {
+  enum { BLOCKS = 2, BYTES = 32, SLOTS = BLOCKS + 1 };
+  static const struct {
+    size_t pool, slot, size;  // Empty slot allocates, zero size releases.
+  } trace[] = {
+    {0, 0, 32}, {1, 0, 17}, {0, 1, 1}, {0, 2, 8},  // Pool 0 full
+    {1, 1, 32}, {0, 0, 7}, {1, 0, 33}, {0, 0, 32},  // Shrink, deny, grow
+    {0, 1, 0}, {0, 2, 32}, {1, 2, 1}, {1, 1, 0},  // Reuse, pool 1 full
+    {1, 2, 9}, {0, 0, 0}, {1, 2, 0}, {0, 2, 0}, {1, 0, 0}
+  };
+  sfpool_t pools[2];
+  uint8_t *live[2][SLOTS] = {0};
+  uint8_t expected[2][SLOTS][BYTES];
+  size_t lengths[2][SLOTS] = {0};
+  size_t available[2] = {BLOCKS, BLOCKS};
+
+  for (size_t p = 0; p < 2; ++p) {
+    size_t bytes = sfpool_init(&pools[p], BLOCKS, BYTES);
+    assert(bytes == BLOCKS * BYTES);
+  }
+  for (size_t step = 0; step < sizeof(trace) / sizeof(trace[0]); ++step) {
+    size_t p = trace[step].pool, s = trace[step].slot, size = trace[step].size;
+    uint8_t *old = live[p][s];
+    assert(old || size);
+    uint8_t *block = sfpool_realloc(&pools[p], old, size);
+    if (size == 0) {
+      assert(!block);
+      ++available[p];
+      live[p][s] = NULL;
+      lengths[p][s] = 0;
+    } else if (size > BYTES || (!old && !available[p])) {
+      assert(!block);
+    } else {
+      assert(block && (!old || block == old));
+      assert((uintptr_t)block % sizeof(void *) == 0);
+      if (!old) --available[p];
+      // Only write new bytes so we can detect damage to the retained prefix.
+      for (size_t i = lengths[p][s]; i < size; ++i) {
+        expected[p][s][i] = (uint8_t)(step + i + 1);
+        block[i] = expected[p][s][i];
+      }
+      live[p][s] = block;
+      lengths[p][s] = size;
+    }
+
+    for (size_t owner = 0; owner < 2; ++owner) {
+      assert(pools[owner].free_count == available[owner]);
+      for (size_t slot = 0; slot < SLOTS; ++slot) {
+        uint8_t *ptr = live[owner][slot];
+        if (!ptr) continue;
+        assert(sfpool_contains(&pools[owner], ptr));
+        assert(!sfpool_contains(&pools[1 - owner], ptr));
+        assert(memcmp(ptr, expected[owner][slot], lengths[owner][slot]) == 0);
+      }
+    }
+  }
+  for (size_t p = 0; p < 2; ++p) {
+    assert(available[p] == BLOCKS);
+    sfpool_teardown(&pools[p]);
+  }
+}
+
 int main(int argc, char **argv) {
   sfpool_t pool;
   srand(1);
@@ -100,6 +164,7 @@ int main(int argc, char **argv) {
   if(!blocksize) blocksize = 256;
 
   test_init_validation();
+  test_pool_trace();
   if (sfpool_init(&pool, blocknum, blocksize) == 0) {
     fprintf(stderr, "Sailfish Pool initialization failed (%d blocks of %d bytes).\n",
             blocknum, blocksize);

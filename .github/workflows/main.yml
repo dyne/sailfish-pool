@@ -58,8 +58,7 @@ jobs:
         fetch-depth: 0
     - name: Test GNU/Linux ${{ matrix.command }}
       run: |
-        make ${{ matrix.command }}
-        make check > /dev/null
+        make check ${{ matrix.command }} > /dev/null
     - name: Test Lua ${{ matrix.command }}
       run: |
         make check-lua ${{ matrix.command }} > /dev/null
@@ -85,8 +84,8 @@ jobs:
         run: |
           make CC=clang CFLAGS="-g"
           time ./sfpool_test 1024 128
-      - name: Check the header against the iPhone SDK
-        run: xcrun --sdk iphoneos clang -target arm64-apple-ios -fsyntax-only -x c sfpool.h
+      - name: Check the pool and tests against the iPhone SDK
+        run: xcrun --sdk iphoneos clang -target arm64-apple-ios -fsyntax-only -I. sfpool_test.c
 
   arm32-test:
     name: 🦾 ARM32 test
