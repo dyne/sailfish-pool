@@ -149,6 +149,7 @@ an aborted instance.
 | Target | Random source | Page locking |
 | --- | --- | --- |
 | Linux | Nonblocking `getrandom` | Requests `MAP_LOCKED` within the soft memlock limit |
+| Android | `arc4random_buf` for API targets below 28, otherwise nonblocking `getrandom` | Same as Linux |
 | macOS 10.10+ and iOS 8+ | CommonCrypto `CCRandomGenerateBytes` | Attempts `mlock` and continues if it fails |
 | Other supported POSIX systems | `getentropy`, which may block | Requests `MAP_LOCKED` within the soft memlock limit |
 | Windows | CNG via BCrypt | Unlocked |
