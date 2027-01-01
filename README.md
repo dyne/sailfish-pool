@@ -104,8 +104,11 @@ See the [pool API](https://dyne.org/sailfish-pool/group__sfpool.html) and
 [memory utilities](https://dyne.org/sailfish-pool/group__sfutil.html).
 
 Run `make check` for native tests, `make check-lua` for the Lua allocator
-and `make wasm` for Emscripten and Node.js. Build the reference with
-`doxygen Doxyfile` and open `docs/index.html`.
+and `make wasm` for Emscripten and Node.js. The native and WebAssembly
+tests replay the same requests across two pools. After each request they
+check ownership, free counts and every live byte, even when a resize fails.
+
+Build the reference with `doxygen Doxyfile` and open `docs/index.html`.
 
 ## License
 
