@@ -14,7 +14,7 @@ and free a block through the pool that allocated it.
 ## Allocate a session key
 
 Copy `sfpool.h` into your project. The header includes the implementation.
-This Linux and macOS example generates a session key directly in one of
+This Linux example generates a session key directly in one of
 eight 32-byte slots.
 
 ```c
@@ -42,7 +42,8 @@ int main(void) {
 ```
 
 Save this as `example.c` and compile it with `cc -std=gnu11 example.c -o example`.
-On Windows, use CNG in place of `getentropy` and link with `-lbcrypt` on MinGW.
+On macOS and iOS, use `CCRandomGenerateBytes` in place of `getentropy`.
+On Windows, use CNG and link with `-lbcrypt` on MinGW.
 
 ## Size the pool
 
@@ -88,7 +89,7 @@ an aborted instance.
 | Target | Random source | Page locking |
 | --- | --- | --- |
 | Linux | Nonblocking `getrandom` | Requests `MAP_LOCKED` within the soft memlock limit |
-| macOS 10.12+ | `getentropy` | Attempts `mlock` and continues if it fails |
+| macOS 10.10+ and iOS 8+ | CommonCrypto `CCRandomGenerateBytes` | Attempts `mlock` and continues if it fails |
 | Other supported POSIX systems | `getentropy`, which may block | Requests `MAP_LOCKED` within the soft memlock limit |
 | Windows | CNG via BCrypt | Unlocked |
 | Emscripten | Node.js `crypto.randomFillSync` with CommonJS, otherwise Web Crypto | Unlocked |
