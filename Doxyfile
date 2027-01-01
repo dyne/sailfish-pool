@@ -1,45 +1,18 @@
 # SPDX-FileCopyrightText: 2025 Dyne.org foundation
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-DOXYFILE_ENCODING      = UTF-8
-PROJECT_NAME           = "🌊 Sailfish pool (sfpool)"
-PROJECT_NUMBER         =
-PROJECT_BRIEF          = "Secure and Fast memory pool, in 300 lines of portable, header-only C code."
-# PROJECT_LOGO           = sailfish-pool-200px.jpg
-OUTPUT_DIRECTORY       = docs/
-HTML_OUTPUT			   = ./
-OUTPUT_LANGUAGE        = English
-
-INPUT = ./
-FILE_PATTERNS          = sfpool.h README.md
-
-# # Doxygen awesome theme
-# GENERATE_TREEVIEW      = YES # required!
-# DISABLE_INDEX          = NO
-# FULL_SIDEBAR           = NO
+PROJECT_NAME           = "Sailfish Pool"
+PROJECT_BRIEF          = "A header-only C pool that wipes sensitive data before reuse"
+OUTPUT_DIRECTORY       = docs
+HTML_OUTPUT            = .
 HTML_HEADER            = doxygen-header.html
 HTML_EXTRA_STYLESHEET  = doxygen-custom.css
-# HTML_EXTRA_STYLESHEET  = doxygen-awesome.css \
-#                          doxygen-awesome-sidebar-only.css
-# HTML_COLORSTYLE        = LIGHT # required with Doxygen >= 1.9.5
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
 
-
-# Main page
-MARKDOWN_SUPPORT = YES
+INPUT                  = README.md sfpool.h
 USE_MDFILE_AS_MAINPAGE = README.md
-GENERATE_TREEVIEW = NO
-
-# Disable class documentation
-EXTRACT_ALL = NO
-HIDE_UNDOC_CLASSES = YES
-EXTRACT_PRIVATE = NO
-EXTRACT_STATIC = NO
-
-# Focus on topics (modules)
-GROUPING = YES
-GENERATE_MODULEINDEX = YES
-
-# Disable unnecessary output
-ALPHABETICAL_INDEX = NO
-GENERATE_CLASS_DIAGRAM = NO
-HAVE_DOT = NO
+# The public functions have internal linkage in every translation unit.
+EXTRACT_STATIC         = YES
+HIDE_UNDOC_MEMBERS     = YES
+HIDE_UNDOC_CLASSES     = YES
