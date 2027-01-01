@@ -1,5 +1,7 @@
 var searchData=
 [
-  ['measured_20release_20cost_0',['Measured release cost',['../index.html#autotoc_md5',1,'']]],
-  ['migrating_20from_20heap_20fallback_1',['Migrating from heap fallback',['../index.html#autotoc_md6',1,'']]]
+  ['sailfish_20pool_0',['Sailfish Pool',['../index.html',1,'']]],
+  ['secrets_1',['Handle secrets',['../index.html#autotoc_md2',1,'']]],
+  ['session_20key_2',['Allocate a session key',['../index.html#autotoc_md0',1,'']]],
+  ['size_20the_20pool_3',['Size the pool',['../index.html#autotoc_md1',1,'']]]
 ];

@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['api_0',['High-Level API',['../group__sfpool.html',1,'']]]
+  ['api_0',['Pool API',['../group__sfpool.html',1,'']]]
 ];

@@ -7,10 +7,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=9"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>🌊 Sailfish pool (sfpool): 🌊 Sailfish pool (sfpool)</title>
+<title>Sailfish Pool: Sailfish Pool</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
 <script type="text/javascript" src="cookie.js"></script>
 <link href="search/search.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="search/searchdata.js"></script>
@@ -18,18 +21,18 @@
 <link href="doxygen.css" rel="stylesheet" type="text/css" />
 <link href="doxygen-custom.css" rel="stylesheet" type="text/css"/>
 <!-- Open Graph for social networks -->
-<meta property="og:title" content="🌊 Sailfish pool (sfpool)" />
+<meta property="og:title" content="Sailfish Pool" />
 <meta property="og:description"
-      content="Secure and Fast memory pool, in 300 lines of portable, header-only C code." />
+      content="A header-only C pool that wipes sensitive data before reuse" />
 <meta property="og:type" content="product" />
 <meta property="og:image" content="https://raw.githubusercontent.com/dyne/sailfish-pool/refs/heads/main/sailfish-pool.jpg" />
 <meta property="og:url" content="https://dyne.org/sailfish-pool" />
 <meta property="fb:admins" content="641586196" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:site" content="@DyneOrg" />
-<meta name="twitter:title" content="🌊 Sailfish pool (sfpool)" />
+<meta name="twitter:title" content="Sailfish Pool" />
 <meta name="twitter:description"
-			content="Secure and Fast memory pool, in 300 lines of portable, header-only C code." />
+			content="A header-only C pool that wipes sensitive data before reuse" />
 <meta name="twitter:image" content="https://raw.githubusercontent.com/dyne/sailfish-pool/refs/heads/main/sailfish-pool.jpg" />
 <link rel="twitter" type="text/html" href="http://twitter.com/DyneOrg" />
 </head>
@@ -41,9 +44,9 @@
  <tbody>
  <tr style="height: 56px;">
   <td id="projectalign" style="padding-left: 0.5em;">
-   <div id="projectname">🌊 Sailfish pool (sfpool)
+   <div id="projectname">Sailfish Pool
    </div>
-   <div id="projectbrief">Secure and Fast memory pool, in 300 lines of portable, header-only C code.</div>
+   <div id="projectbrief">A header-only C pool that wipes sensitive data before reuse</div>
   </td>
  </tr>
  </tbody>
@@ -61,12 +64,26 @@ $(function() { codefold.init(); });
 <script type="text/javascript" src="menu.js"></script>
 <script type="text/javascript">
 $(function() {
-  initMenu('',true,false,'search.php','Search',false);
+  initMenu('',true,false,'search.php','Search',true);
   $(function() { init_search(); });
 });
 </script>
 <div id="main-nav"></div>
 </div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('index.html','',''); });
+</script>
+<div id="container">
 <div id="doc-content">
 <!-- window showing the filter options -->
 <div id="MSearchSelectWindow"
@@ -90,134 +107,110 @@ $(function() {
 </div>
 
 <div><div class="header">
-  <div class="headertitle"><div class="title">🌊 Sailfish pool (sfpool) </div></div>
+  <div class="headertitle"><div class="title">Sailfish Pool </div></div>
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="md_README"></a>   </p>
-<p><img src="https://raw.githubusercontent.com/dyne/sailfish-pool/refs/heads/main/sailfish-pool.jpg" alt="" class="inline"/></p>
-<p>This is a lightweight pool manager for small memory allocations in C, optimized for data privacy and speed.</p>
-<p>It does not work as a drop-in replacement of memory functions using the "LD_PRELOAD trick") because it also requires initialization and teardown.</p>
-<p>Also a single sfpool cannot share concurrent memory access: multi-threaded applications should create and initialize a different sfpool for each running thread.</p>
+<p>Use Sailfish to keep small secrets such as session keys in a fixed-size memory pool. When you free a block, Sailfish overwrites the entire block twice with fresh random bytes before it can be reused.</p>
+<p><b>Upgrading?</b> Sailfish no longer falls back to the heap. Check for <span class="tt">NULL</span> when a request exceeds the block size or the pool is full. Always resize and free a block through the pool that allocated it.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md0"></a>
-Features</h2>
-<ul>
-<li><b>Portable</b>: Tested to run on 32 and 64 bit targets: Apple/OSX and MS/Windows, ARM and x86 as well WASM</li>
-<li><b>Fast</b>: Efficiently manages small, fixed-size memory blocks using a preallocated memory pool.</li>
-<li><b>Private</b>: The arena can use locked memory, depending on the platform and configuration. Returning a block to the arena overwrites it twice with fresh random bytes before relinking it.</li>
-<li><b>Bounded</b>: Each request stays within the arena. Oversized requests and exhaustion return NULL.</li>
-<li><b>Steady</b>: The free list and live-block check take constant time. Overwriting a returned block takes time proportional to its capacity.</li>
-</ul>
+Allocate a session key</h2>
+<p>Copy <span class="tt"><a class="el" href="sfpool_8h_source.html">sfpool.h</a></span> into your project. The header includes the implementation. This Linux and macOS example generates a session key directly in one of eight 32-byte slots.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;unistd.h&gt;</span></div>
+<div class="line"><span class="preprocessor">#include &quot;sfpool.h&quot;</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> main(<span class="keywordtype">void</span>) {</div>
+<div class="line">    sfpool_t pool;</div>
+<div class="line">    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a>(&amp;pool, 8, 32)) <span class="keywordflow">return</span> EXIT_FAILURE;</div>
+<div class="line"> </div>
+<div class="line">    uint8_t *key = <a class="code hl_function" href="group__sfpool.html#ga8015f579ce2426844646207817574364">sfpool_malloc</a>(&amp;pool, 32);</div>
+<div class="line">    <span class="keywordflow">if</span> (!key) {</div>
+<div class="line">        <a class="code hl_function" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a>(&amp;pool);</div>
+<div class="line">        <span class="keywordflow">return</span> EXIT_FAILURE;</div>
+<div class="line">    }</div>
+<div class="line"> </div>
+<div class="line">    <span class="keywordtype">int</span> status = getentropy(key, 32);</div>
+<div class="line">    <span class="keywordflow">if</span> (status == 0) {</div>
+<div class="line">        <span class="comment">/* Use the key here. */</span></div>
+<div class="line">    }</div>
+<div class="line">    <a class="code hl_function" href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a>(&amp;pool, key);</div>
+<div class="line">    <a class="code hl_function" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a>(&amp;pool);</div>
+<div class="line">    <span class="keywordflow">return</span> status == 0 ? EXIT_SUCCESS : EXIT_FAILURE;</div>
+<div class="line">}</div>
+<div class="ttc" id="agroup__sfpool_html_ga101291c577ec8ff1404a37ea9495f78a"><div class="ttname"><a href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a></div><div class="ttdeci">static size_t sfpool_init(sfpool_t *pool, size_t nmemb, size_t blocksize)</div><div class="ttdoc">Reserves a fixed number of equal-sized blocks.</div><div class="ttdef"><b>Definition</b> sfpool.h:304</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga58b2a76eba76f61d05e8ca1ab37326fc"><div class="ttname"><a href="group__sfpool.html#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a></div><div class="ttdeci">static void sfpool_free(void *restrict opaque, void *ptr)</div><div class="ttdoc">Overwrites a whole block twice with fresh random bytes before reuse.</div><div class="ttdef"><b>Definition</b> sfpool.h:401</div></div>
+<div class="ttc" id="agroup__sfpool_html_ga8015f579ce2426844646207817574364"><div class="ttname"><a href="group__sfpool.html#ga8015f579ce2426844646207817574364">sfpool_malloc</a></div><div class="ttdeci">static void * sfpool_malloc(void *restrict opaque, const size_t size)</div><div class="ttdoc">Takes one block from the pool.</div><div class="ttdef"><b>Definition</b> sfpool.h:371</div></div>
+<div class="ttc" id="agroup__sfpool_html_gac745cb58f22d15fccbde847d3a9b1047"><div class="ttname"><a href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a></div><div class="ttdeci">static void sfpool_teardown(sfpool_t *restrict pool)</div><div class="ttdoc">Overwrites the entire pool twice and releases its storage.</div><div class="ttdef"><b>Definition</b> sfpool.h:354</div></div>
+</div><!-- fragment --><p>Save this as <span class="tt">example.c</span> and compile it with <span class="tt">cc -std=gnu11 example.c -o example</span>. On Windows, use CNG in place of <span class="tt">getentropy</span> and link with <span class="tt">-lbcrypt</span> on MinGW.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md1"></a>
-Intended use case</h2>
-<p>The primary use case for 🌊 sailfish-pool is within <a href="https://zenroo.org">Zenroom</a>, our small virtual machine (VM) designed for cryptographic operations where Lua is embedded.</p>
-<p>Zenroom's main target is WebAssembly (WASM), which <a href="https://forkbomb.solutions">we extensively use at work</a> to simplify end-to-end encryption. This explains the 32-bit support of this allocator.</p>
-<p>In Zenroom, a significant amount of small memory allocations occur, typically involving octets for hashes, elliptic curve points, cryptographic keys, zero-knowledge proofs, and other cryptographic operations. These allocations frequently have sizes below 256 bytes. As cryptographic algorithms evolve, particularly with the advent of post-quantum cryptography, the pool size can be fine-tuned to accommodate these growing requirements.</p>
+Size the pool</h2>
+<p>Choose a power-of-two block size that fits your largest request and is at least <span class="tt">sizeof(void *)</span>. Each allocation takes one block. Set the block count to the most allocations you expect to hold at once.</p>
+<p><span class="tt"><a class="el" href="group__sfpool.html#ga101291c577ec8ff1404a37ea9495f78a" title="Reserves a fixed number of equal-sized blocks.">sfpool_init</a></span> returns the payload size in bytes, or zero on failure. The payload must fit in <span class="tt">UINT32_MAX</span>. Budget another four bytes per block plus <span class="tt">ptr_align</span> bytes per pool, before platform page rounding. Larger blocks also take longer to wipe.</p>
 <h2 class="doxsection"><a class="anchor" id="autotoc_md2"></a>
-Usage</h2>
-<p>To use the custom memory manager in your project, include <span class="tt"><a class="el" href="sfpool_8h_source.html">sfpool.h</a></span> and use the provided functions.</p>
-<p>The header includes its own implementation and uses internal linkage, so it is safe to include from multiple translation units in the same program.</p>
-<h3 class="doxsection"><a class="anchor" id="autotoc_md3"></a>
-High Level API</h3>
-<p>The <a href="https://dyne.org/sailfish-pool/group__sfpool.html">high-level API</a> includes <span class="tt">sfpool_init</span>, <span class="tt">sfpool_teardown</span>, <span class="tt">sfpool_malloc</span>, <span class="tt">sfpool_free</span>, <span class="tt">sfpool_realloc</span>, <span class="tt">sfpool_contains</span> and <span class="tt">sfpool_status</span>.</p>
-<p>Check that <span class="tt">sfpool_init</span> returns a nonzero payload size before using the pool. Choose a power-of-two block size at least as large as a pointer and large enough for the largest request. Choose the block count for the peak number of simultaneous allocations. Each allocation occupies a whole block. The payload must fit within <span class="tt">UINT32_MAX</span> bytes. The backing allocation also includes a 4-byte live size per block and <span class="tt">ptr_align</span> bytes of alignment allowance. This is 3.125% of payload at 128 bytes per block and 1.5625% at 256 bytes per block, before alignment allowance and platform page rounding. The function signatures and <span class="tt">sfpool_t</span> layout are unchanged from the bounded allocator. Keep the pool context alive until teardown and serialize access to each pool.</p>
-<p><span class="tt">sfpool_malloc(pool, 0)</span> returns NULL. <span class="tt">sfpool_realloc(pool, NULL, size)</span> is the same as <span class="tt">sfpool_malloc(pool, size)</span>. For a live block, a zero-size resize returns the block to the pool and returns NULL. A nonzero resize within capacity keeps its address. Shrinking from the current requested size overwrites only the retired tail. Growth exposes bytes with unspecified values. If growth exceeds the block size, the original allocation and its bytes are retained. Check the returned pointer before replacing the original.</p>
-<p><span class="tt">sfpool_free(pool, NULL)</span> has no effect. <span class="tt">sfpool_contains</span> accepts only the start address of a live block in the specified pool. Discard pointers to returned blocks because a reused address carries no allocation generation. A second teardown after the first or after failed initialization has no effect.</p>
-<h3 class="doxsection"><a class="anchor" id="autotoc_md4"></a>
-Randomness and failure</h3>
-<p>Pool setup probes the entropy source before allocating the backing store. If the probe fails, <span class="tt">sfpool_init</span> returns zero and <span class="tt">sfutil_secalloc</span> returns NULL. Linux uses non-blocking <span class="tt">getrandom</span> from the kernel's urandom source. An uninitialized source or a denied call fails the probe. macOS requires 10.12 or later for <span class="tt">getentropy</span>. Other POSIX builds need a libc that provides <span class="tt">getentropy</span> and may block at setup while the system seeds its generator. Windows uses the system-preferred CNG generator. Link Windows consumers with the BCrypt library (<span class="tt">-lbcrypt</span> with MinGW). In Emscripten, the supported hosts are Node and browsers or workers that provide Web Crypto for the WASM heap. Node uses <span class="tt">crypto.randomFillSync</span> when CommonJS is available. The host must provide its cryptographic API throughout the lifetime of the pool.</p>
-<p>Sailfish makes two full passes with fresh source bytes on each retired extent. Free and resize to zero cover the entire block. Shrink covers the tail that ceased to be live. Teardown overwrites the whole backing allocation, including live and free blocks, the size table and alignment allowance. <span class="tt">sfutil_secfree</span> overwrites its entire allocation, which includes the requested size and alignment allowance. A returned block retains the second pass's bytes except for the free-list link. The overwrite copies no secret bytes out of the arena. All work is proportional to the retired extent.</p>
-<p>If either release pass cannot finish, Sailfish terminates the native process with a failure exit status or aborts the Emscripten instance before publishing the new size, relinking the block or releasing backing storage. An embedding host must discard an aborted WASM instance.</p>
-<p>On Linux, Sailfish requests <span class="tt">MAP_LOCKED</span> when the backing extent is within the soft memlock limit. The limit check alone does not establish that the pages are locked. macOS attempts <span class="tt">mlock</span> and continues if it fails. Windows uses <span class="tt">VirtualAlloc</span> without <span class="tt">VirtualLock</span>. Emscripten uses unlocked linear memory visible to the host. The overwrite covers bytes Sailfish owns in the allocation. The policy makes no guarantee about swap, compiler temporaries, copies held by callers or a host that can read WASM memory.</p>
-<h3 class="doxsection"><a class="anchor" id="autotoc_md5"></a>
-Measured release cost</h3>
-<p>The header grew from 12,360 bytes at the original baseline to 15,251 bytes. The profiled <span class="tt">sfpool_t</span> was 96 bytes on Linux x86-64 in both builds. The bounded allocator at <span class="tt">874edbd</span> used one live bit per block. The current allocator uses four bytes per block to remember how much is live.</p>
-<p>A Linux x86-64 GCC <span class="tt">-O2 -DNDEBUG</span> benchmark used 4096 blocks of 256 bytes. The table gives medians across 11 samples after two warmup samples. Each sample timed 80,000 allocate/write/free cycles, 80,000 in-place shrink-to-128/grow pairs and a teardown of the full arena.</p>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Build  </th><th class="markdownTableHeadRight">Allocate/write/free  </th><th class="markdownTableHeadRight">Shrink/grow  </th><th class="markdownTableHeadRight">Teardown  </th></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">Original baseline <span class="tt">a1271e9</span>  </td><td class="markdownTableBodyRight">54 ns  </td><td class="markdownTableBodyRight">4.4 ns  </td><td class="markdownTableBodyRight">0.074 ms  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">Bounded allocator <span class="tt">874edbd</span>  </td><td class="markdownTableBodyRight">58 ns  </td><td class="markdownTableBodyRight">5.3 ns  </td><td class="markdownTableBodyRight">0.072 ms  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">Two random passes  </td><td class="markdownTableBodyRight">604 ns  </td><td class="markdownTableBodyRight">342 ns  </td><td class="markdownTableBodyRight">2.225 ms  </td></tr>
-</table>
-<h3 class="doxsection"><a class="anchor" id="autotoc_md6"></a>
-Migrating from heap fallback</h3>
-<p>Oversized requests and exhausted pools formerly allocated from the system heap. Sailfish now returns NULL on these paths in debug and release builds. Applications that need system allocations must make that choice explicitly and pass each allocation to its matching allocator for resizing and release. Audit any code that treated <span class="tt">sfpool_contains</span> as an address-range check or passed system pointers to Sailfish. Increasing block size raises the memory reserved per allocation and the cost of returning it.</p>
-<h3 class="doxsection"><a class="anchor" id="autotoc_md7"></a>
-Utilities API</h3>
-<p>Some internal functions are exposed as the <a href="https://dyne.org/sailfish-pool/group__sfutil.html">🌊 utilities API documented here</a> and they may be useful also to host applications: fast and portable memory zeroing, memory alignment and the internal portable implementations for secure allocation and free.</p>
-<h3 class="doxsection"><a class="anchor" id="autotoc_md8"></a>
-Allocation ownership at the secure-release baseline</h3>
-<p>These tables record behavior at the original baseline, <span class="tt">a1271e9</span>. Each pool had one arena and used the first pointer-sized word of each free block for its link. A live block had a fixed capacity and no requested-size record. Popping a free block left the old link word in its bytes. Oversized requests and exhaustion used unconditional heap fallback.</p>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Route  </th><th class="markdownTableHeadNone">Baseline extent, owner and failure behavior  </th><th class="markdownTableHeadNone">Follow-up at the baseline  </th></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">sfpool_init</span>  </td><td class="markdownTableBodyNone">Clears caller-owned state, checks the block count, minimum size, power of two and <span class="tt">size_t</span> product, then acquires <span class="tt">nmemb * blocksize + ptr_align</span> bytes via <span class="tt">sfutil_secalloc</span>. Invalid arguments and backend failure return zero. The pool retains the raw base and rounds the usable base up by at most <span class="tt">ptr_align - 1</span> bytes.  </td><td class="markdownTableBodyNone">Check the addition and the range of every stored count, capacity and offset. A valid <span class="tt">size_t</span> product can still narrow into the current <span class="tt">uint32_t</span> fields or offsets. Unwind any failure after acquiring the raw buffer.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">In-pool allocation and return  </td><td class="markdownTableBodyNone"><span class="tt">sfpool_malloc</span> pops a block when the request fits and one is free. The caller owns the live bytes. <span class="tt">sfpool_free</span> zeros the full block and restores the link, returning ownership to the free list. <span class="tt">sfpool_contains</span> reports range membership. Callers must supply the original live block base to release or resize.  </td><td class="markdownTableBodyNone">Validate block identity and live state before release. Track the requested extent separately from capacity and use one release path for the two random overwrites.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">Heap fallback  </td><td class="markdownTableBodyNone">Oversized requests or an empty list call <span class="tt">malloc(size)</span>. Failure returns null. A successful result lies outside the arena, where system <span class="tt">realloc</span> and <span class="tt">free</span> own resizing and release. A failed system resize leaves the old pointer with the caller. The pool neither tracks nor wipes heap allocations.  </td><td class="markdownTableBodyNone">Remove per-request fallback. Check oversize and exhaustion separately from arena creation failure.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">Resize and zero size  </td><td class="markdownTableBodyNone"><span class="tt">sfpool_realloc(pool, NULL, size)</span> uses <span class="tt">sfpool_malloc</span>, where zero can consume a pool block. With a live pointer and zero size, resize calls <span class="tt">sfpool_free</span> and returns null. A resize within pool capacity returns the same pointer without clearing a truncated tail. Growth beyond capacity allocates <span class="tt">size</span> heap bytes, copies a full pool block, then zeros and relinks the old block. If allocation fails, the caller still owns the original pool block.  </td><td class="markdownTableBodyNone">Use the live size to bound copies, account for the truncated tail, and keep the original allocation on a failed growth.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">lua_close</span>  </td><td class="markdownTableBodyNone"><span class="tt">test_lua.c</span> supplies Sailfish to <span class="tt">lua_newstate</span> under <span class="tt">MEM_SFPOOL</span>. Lua releases its objects through the callback during close. The success path then tears down the arena and frees the heap-owned <span class="tt">sfpool_t</span>. An early state-creation error or script failure skips pool cleanup.  </td><td class="markdownTableBodyNone">Check the pool init result before handing the callback to Lua. Close Lua first whenever it exists, then release the arena and the pool context on every exit.  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">sfpool_teardown</span> and <span class="tt">sfutil_secfree</span>  </td><td class="markdownTableBodyNone">Teardown releases the raw arena. It does not walk live blocks, wipe the arena, reclaim fallback allocations or reset arena pointers. The utility expects the raw allocation base and original requested size, with platform details below.  </td><td class="markdownTableBodyNone">Wipe while memory is still owned, use the exact backend extent and make the failed-init and repeated-teardown states safe.  </td></tr>
-</table>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Arena backend  </th><th class="markdownTableHeadNone">Acquisition and locking  </th><th class="markdownTableHeadNone">Release  </th></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">Emscripten  </td><td class="markdownTableBodyNone"><span class="tt">malloc(size + ptr_align)</span> in linear memory, without a lock  </td><td class="markdownTableBodyNone"><span class="tt">free</span> of the raw base  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">Windows  </td><td class="markdownTableBodyNone"><span class="tt">VirtualAlloc</span> reserves and commits the padded size. It does not request <span class="tt">VirtualLock</span>.  </td><td class="markdownTableBodyNone"><span class="tt">VirtualFree(raw, 0, MEM_RELEASE)</span>, with the return value unchecked  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">Apple  </td><td class="markdownTableBodyNone">Anonymous <span class="tt">mmap</span> of the padded size. <span class="tt">MAP_FAILED</span> becomes null and the <span class="tt">mlock</span> result is ignored.  </td><td class="markdownTableBodyNone"><span class="tt">munmap</span> of the raw base and padded size, with the return value unchecked  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">Other POSIX  </td><td class="markdownTableBodyNone">Anonymous <span class="tt">mmap</span> of the padded size. <span class="tt">MAP_LOCKED</span> is requested only if <span class="tt">getrlimit</span> succeeds and the padded size fits the soft limit. The limit check alone does not establish that the pages are locked.  </td><td class="markdownTableBodyNone">Same <span class="tt">munmap</span> route  </td></tr>
-</table>
-<p>At this revision POSIX release recomputed the padded size from <span class="tt">total_bytes</span>, so a narrowed count could leave part of the mapping behind. The standalone utility relied on callers passing the same size back.</p>
-<h4 class="doxsection"><a class="anchor" id="autotoc_md9"></a>
-Consumers</h4>
+Handle secrets</h2>
 <ul>
-<li>The original Sailfish stress fixture covered allocation, resize, return and teardown. Its free-list check took and returned a one-byte request. The former fallback fixture exhausted a one-block arena, then checked that the next request lived on the heap and remained there after growth.</li>
-<li>At Zenroom revision <span class="tt">2565e0d</span>, <span class="tt">src/zenroom.c</span> creates Lua with the system allocator, creates the process-wide <span class="tt">ZMM</span> pool and then switches the Lua callback. <span class="tt">src/zen_memory.c</span> routes new userdata through Sailfish and other new Lua allocations through the heap. It uses Sailfish's range check for later frees and resizes, including objects created before the switch. <span class="tt">zen_teardown</span> closes Lua before destroying the pool.</li>
-<li>Zenroom's <span class="tt">src/zen_octet.h</span> also chooses an allocator through the current <span class="tt">ZMM</span> for <span class="tt">zmalloc</span>, <span class="tt">zrealloc</span> and <span class="tt">zfree</span>. Callers include octets, crypto and numeric modules, I/O, diagnostics and X.509. The integration must preserve matched allocators and replace the global ownership assumption when it moves secret keyring storage to a VM-local pool.</li>
-<li>Zenroom's vendored <span class="tt">src/sfpool.h</span> already guards padded-size overflow, guards null or inactive pools in several paths, and clears arena state at teardown. Reconcile these safeguards before importing a new header.</li>
+<li>Write directly into the block. Initialize every byte you read, including any bytes added by a resize. New storage can contain a free-list pointer.</li>
+<li>Use one pool per thread or serialize access. Keep the pool alive until every user has finished.</li>
+<li>Free each block as soon as you finish with it. Discard all pointers to it. <span class="tt"><a class="el" href="group__sfpool.html#ga5f51d10295de59ad4b444454ab6a39c7" title="Checks if a pointer is the start of a live block in this pool.">sfpool_contains</a></span> checks whether an address starts a live block. It cannot tell whether that address has been reused.</li>
+<li>Call <span class="tt"><a class="el" href="group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047" title="Overwrites the entire pool twice and releases its storage.">sfpool_teardown</a></span> on every exit path after setup. It overwrites the whole allocation twice, including live blocks, metadata and padding.</li>
 </ul>
-<h4 class="doxsection"><a class="anchor" id="autotoc_md10"></a>
-Baseline verification</h4>
-<p>On Linux x86-64 at Sailfish revision <span class="tt">a1271e9</span>, GCC and Clang completed all six sanitizer stress cases with the default profiling and all six again with profiling disabled in a test-only header copy. The header was 12,360 bytes. Both compilers reported a 96-byte <span class="tt">sfpool_t</span> with profiling and 48 bytes without it. The fallback fixture passed in both GCC variants.</p>
-<p>The Lua 5.4.7 suite completed with Sailfish under GCC ASan and UBSan in both profiling variants and in the optimized build with profiling. The fixture sets Lua's <span class="tt">_U</span> mode, which excludes some long and non-portable upstream cases. The final script marker was followed by the close hook, the pool status printed after <span class="tt">lua_close</span>, and a zero exit status after teardown. The extra floating-point divide-by-zero sanitizer flagged a deliberate Lua floating-point operation before close when applied to the Lua library.</p>
-<p>The intermittent stress crashes and Lua teardown crash reported in April 2026 did not recur in those direct runs. The shell harness failure did recur: with the default shell and no external <span class="tt">time</span>, the legacy stress and Lua make targets returned zero after launching none of their tests.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md11"></a>
-Quality Assurance</h2>
-<p><span class="tt">make check</span> runs six sanitizer-backed stress cases and focused tests for arena bounds, denied requests, realloc OOM, zeroing and multiple translation units. On Linux it also checks the exact two-pass writes and injected random-source failures. <span class="tt">make check-denial</span> traps system allocation, resize and free during pool requests in builds with and without <span class="tt">NDEBUG</span>. To add timing, pass <span class="tt">TIME=/usr/bin/time</span> when that executable is installed.</p>
-<p>For the standalone stress test you can also build and run it directly: </p><pre class="fragment">gcc -Wall -Wextra -g -fsanitize=address -fsanitize=undefined -I. sfpool_test.c -o sfpool_test
-./sfpool_test
-</pre><p>Each successful stress case makes 80,000 allocation attempts and 40,000 resize attempts, matching the original stress counts. It runs in batches that fit the pool and selects only sizes that fit a block. The old workload relied on fallback for simultaneous allocations and oversized requests, so equal attempt counts do not make the timings directly comparable.</p>
-<p>The most useful local commands are <span class="tt">make sfpool_test</span>, <span class="tt">make check</span>, and <span class="tt">make check-lua</span>.</p>
-<p><span class="tt">make wasm</span> builds and runs the successful stress workload and the release denial fixture under Node when <span class="tt">EMSDK</span> points to an Emscripten installation.</p>
-<p><span class="tt">make check-lua</span> runs Lua 5.4.7's upstream <span class="tt">_U</span> suite, then a controlled OOM test. The measured suite reached 501,690 concurrent allocations and a largest request of 16,003,280 bytes. A single fixed-block pool would require over 8 TB of payload. The test adapter preallocates 22 Sailfish size classes from 8 bytes to 16 MiB, with about 188 MiB of payload in total. All Lua allocations go through those pools. The adapter retains a block for in-place shrinks. For growth across classes it copies the live prefix only after acquiring the new block. On Linux the suite process sets its own soft memlock limit to zero so the synthetic workload can use many mapped arenas. The pools in that process are unlocked. The single-pool fixture catches an oversized request in a protected Lua call. Both fixtures close Lua, verify every pool block was returned, and tear down the arenas before reporting success. An explicit <span class="tt">LUA_MEM_TEST=MEM_SYSTEM</span> build runs the upstream suite as a host-allocator control.</p>
-<p>All tests are constantly verified in <a href="https://github.com/dyne/sailfish-pool/actions">continuous integration by Github actions</a>.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md12"></a>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Request  </th><th class="markdownTableHeadNone">Result  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Allocate zero bytes  </td><td class="markdownTableBodyNone">Returns <span class="tt">NULL</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Resize a <span class="tt">NULL</span> pointer  </td><td class="markdownTableBodyNone">Acts like <span class="tt"><a class="el" href="group__sfpool.html#ga8015f579ce2426844646207817574364" title="Takes one block from the pool.">sfpool_malloc</a></span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Shrink a live block  </td><td class="markdownTableBodyNone">Keeps the address and overwrites the removed bytes twice  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Grow within capacity  </td><td class="markdownTableBodyNone">Keeps the address and the original bytes  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Grow beyond capacity  </td><td class="markdownTableBodyNone">Returns <span class="tt">NULL</span> and leaves the original block intact  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Resize a live block to zero  </td><td class="markdownTableBodyNone">Frees the block and returns <span class="tt">NULL</span>  </td></tr>
+</table>
+<p>For a nonzero resize, check the result before replacing your pointer.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md3"></a>
+Check the runtime</h2>
+<p>Keep the system random source available until teardown. If the initial probe fails, pool setup fails. If either overwrite fails, Sailfish exits the native process immediately or aborts the WebAssembly instance. Discard an aborted instance.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Target  </th><th class="markdownTableHeadNone">Random source  </th><th class="markdownTableHeadNone">Page locking  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Linux  </td><td class="markdownTableBodyNone">Nonblocking <span class="tt">getrandom</span>  </td><td class="markdownTableBodyNone">Requests <span class="tt">MAP_LOCKED</span> within the soft memlock limit  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">macOS 10.12+  </td><td class="markdownTableBodyNone"><span class="tt">getentropy</span>  </td><td class="markdownTableBodyNone">Attempts <span class="tt">mlock</span> and continues if it fails  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Other supported POSIX systems  </td><td class="markdownTableBodyNone"><span class="tt">getentropy</span>, which may block  </td><td class="markdownTableBodyNone">Requests <span class="tt">MAP_LOCKED</span> within the soft memlock limit  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Windows  </td><td class="markdownTableBodyNone">CNG via BCrypt  </td><td class="markdownTableBodyNone">Unlocked  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Emscripten  </td><td class="markdownTableBodyNone">Node.js <span class="tt">crypto.randomFillSync</span> with CommonJS, otherwise Web Crypto  </td><td class="markdownTableBodyNone">Unlocked  </td></tr>
+</table>
+<p>Successful setup does not guarantee locked pages. Sailfish can only wipe the bytes it owns. Copies in swap, logs, temporary buffers or other parts of your application may survive. A WebAssembly host can read linear memory.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md4"></a>
+Reference and tests</h2>
+<p>See the <a href="https://dyne.org/sailfish-pool/group__sfpool.html">pool API</a> and <a href="https://dyne.org/sailfish-pool/group__sfutil.html">memory utilities</a>.</p>
+<p>Run <span class="tt">make check</span> for native tests, <span class="tt">make check-lua</span> for the Lua allocator and <span class="tt">make wasm</span> for Emscripten and Node.js. Build the reference with <span class="tt">doxygen Doxyfile</span> and open <span class="tt">docs/index.html</span>.</p>
+<h2 class="doxsection"><a class="anchor" id="autotoc_md5"></a>
 License</h2>
 <p>Copyright (C) 2025 Dyne.org foundation</p>
 <p>Designed and written by <a href="https://jaromil.dyne.org">Jaromil</a>.</p>
 <p>This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.</p>
 <p>This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</p>
 <p>You should have received a copy of the GNU General Public License along with this program. If not, see <a href="https://www.gnu.org/licenses/">https://www.gnu.org/licenses/</a>.</p>
-<p><a href="http://www.dyne.org"><img src="https://files.dyne.org/software_by_dyne.png" alt="software by Dyne.org" class="inline"/></a> </p>
+<p><a href="https://www.dyne.org"><img src="https://files.dyne.org/software_by_dyne.png" alt="software by Dyne.org" class="inline"/></a> </p>
 </div></div><!-- PageDoc -->
 <a href="doxygen_crawl.html"></a>
 </div><!-- contents -->
-<!-- start footer part -->
-<hr class="footer"/><address class="footer"><small>
-Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0
-</small></address>
 </div><!-- doc-content -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
 </body>
 </html>

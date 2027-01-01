@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['baseline_0',['Allocation ownership at the secure-release baseline',['../index.html#autotoc_md8',1,'']]],
-  ['baseline_20verification_1',['Baseline verification',['../index.html#autotoc_md10',1,'']]]
+  ['check_20the_20runtime_0',['Check the runtime',['../index.html#autotoc_md3',1,'']]]
 ];

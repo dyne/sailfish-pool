@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['level_20api_0',['High Level API',['../index.html#autotoc_md3',1,'']]],
-  ['license_1',['License',['../index.html#autotoc_md12',1,'']]]
+  ['reference_20and_20tests_0',['Reference and tests',['../index.html#autotoc_md4',1,'']]],
+  ['runtime_1',['Check the runtime',['../index.html#autotoc_md3',1,'']]]
 ];

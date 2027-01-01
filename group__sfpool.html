@@ -7,10 +7,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=9"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>🌊 Sailfish pool (sfpool): High-Level API</title>
+<title>Sailfish Pool: Pool API</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
 <script type="text/javascript" src="cookie.js"></script>
 <link href="search/search.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="search/searchdata.js"></script>
@@ -18,18 +21,18 @@
 <link href="doxygen.css" rel="stylesheet" type="text/css" />
 <link href="doxygen-custom.css" rel="stylesheet" type="text/css"/>
 <!-- Open Graph for social networks -->
-<meta property="og:title" content="🌊 Sailfish pool (sfpool)" />
+<meta property="og:title" content="Sailfish Pool" />
 <meta property="og:description"
-      content="Secure and Fast memory pool, in 300 lines of portable, header-only C code." />
+      content="A header-only C pool that wipes sensitive data before reuse" />
 <meta property="og:type" content="product" />
 <meta property="og:image" content="https://raw.githubusercontent.com/dyne/sailfish-pool/refs/heads/main/sailfish-pool.jpg" />
 <meta property="og:url" content="https://dyne.org/sailfish-pool" />
 <meta property="fb:admins" content="641586196" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:site" content="@DyneOrg" />
-<meta name="twitter:title" content="🌊 Sailfish pool (sfpool)" />
+<meta name="twitter:title" content="Sailfish Pool" />
 <meta name="twitter:description"
-			content="Secure and Fast memory pool, in 300 lines of portable, header-only C code." />
+			content="A header-only C pool that wipes sensitive data before reuse" />
 <meta name="twitter:image" content="https://raw.githubusercontent.com/dyne/sailfish-pool/refs/heads/main/sailfish-pool.jpg" />
 <link rel="twitter" type="text/html" href="http://twitter.com/DyneOrg" />
 </head>
@@ -41,9 +44,9 @@
  <tbody>
  <tr style="height: 56px;">
   <td id="projectalign" style="padding-left: 0.5em;">
-   <div id="projectname">🌊 Sailfish pool (sfpool)
+   <div id="projectname">Sailfish Pool
    </div>
-   <div id="projectbrief">Secure and Fast memory pool, in 300 lines of portable, header-only C code.</div>
+   <div id="projectbrief">A header-only C pool that wipes sensitive data before reuse</div>
   </td>
  </tr>
  </tbody>
@@ -61,12 +64,26 @@ $(function() { codefold.init(); });
 <script type="text/javascript" src="menu.js"></script>
 <script type="text/javascript">
 $(function() {
-  initMenu('',true,false,'search.php','Search',false);
+  initMenu('',true,false,'search.php','Search',true);
   $(function() { init_search(); });
 });
 </script>
 <div id="main-nav"></div>
 </div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('group__sfpool.html','',''); });
+</script>
+<div id="container">
 <div id="doc-content">
 <!-- window showing the filter options -->
 <div id="MSearchSelectWindow"
@@ -90,15 +107,323 @@ $(function() {
 </div>
 
 <div class="header">
-  <div class="headertitle"><div class="title">High-Level API </div></div>
+  <div class="headertitle"><div class="title">Pool API </div></div>
 </div><!--header-->
 <div class="contents">
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:ga101291c577ec8ff1404a37ea9495f78a" id="r_ga101291c577ec8ff1404a37ea9495f78a"><td class="memItemLeft" align="right" valign="top">static size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a> (sfpool_t *pool, size_t nmemb, size_t blocksize)</td></tr>
+<tr class="memdesc:ga101291c577ec8ff1404a37ea9495f78a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserves a fixed number of equal-sized blocks.  <br /></td></tr>
+<tr class="memitem:gac745cb58f22d15fccbde847d3a9b1047" id="r_gac745cb58f22d15fccbde847d3a9b1047"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a> (sfpool_t *restrict pool)</td></tr>
+<tr class="memdesc:gac745cb58f22d15fccbde847d3a9b1047"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overwrites the entire pool twice and releases its storage.  <br /></td></tr>
+<tr class="memitem:ga8015f579ce2426844646207817574364" id="r_ga8015f579ce2426844646207817574364"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga8015f579ce2426844646207817574364">sfpool_malloc</a> (void *restrict opaque, const size_t size)</td></tr>
+<tr class="memdesc:ga8015f579ce2426844646207817574364"><td class="mdescLeft">&#160;</td><td class="mdescRight">Takes one block from the pool.  <br /></td></tr>
+<tr class="memitem:ga58b2a76eba76f61d05e8ca1ab37326fc" id="r_ga58b2a76eba76f61d05e8ca1ab37326fc"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a> (void *restrict opaque, void *ptr)</td></tr>
+<tr class="memdesc:ga58b2a76eba76f61d05e8ca1ab37326fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overwrites a whole block twice with fresh random bytes before reuse.  <br /></td></tr>
+<tr class="memitem:gac38a06537dc4a112bef182160fd4879f" id="r_gac38a06537dc4a112bef182160fd4879f"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gac38a06537dc4a112bef182160fd4879f">sfpool_realloc</a> (void *restrict opaque, void *ptr, const size_t size)</td></tr>
+<tr class="memdesc:gac38a06537dc4a112bef182160fd4879f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resizes a live block in place.  <br /></td></tr>
+<tr class="memitem:ga5f51d10295de59ad4b444454ab6a39c7" id="r_ga5f51d10295de59ad4b444454ab6a39c7"><td class="memItemLeft" align="right" valign="top">static int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga5f51d10295de59ad4b444454ab6a39c7">sfpool_contains</a> (void *restrict opaque, const void *ptr)</td></tr>
+<tr class="memdesc:ga5f51d10295de59ad4b444454ab6a39c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if a pointer is the start of a live block in this pool.  <br /></td></tr>
+<tr class="memitem:ga5490f42a356a4e9be8c3023feef5b394" id="r_ga5490f42a356a4e9be8c3023feef5b394"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga5490f42a356a4e9be8c3023feef5b394">sfpool_status</a> (sfpool_t *restrict p)</td></tr>
+<tr class="memdesc:ga5490f42a356a4e9be8c3023feef5b394"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints block count, block size and enabled profiling counters to stderr.  <br /></td></tr>
+</table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
+<p>Keep one pool per thread or serialize access. Each request uses one block. There is no heap fallback. Keep the system random source available through teardown. If an overwrite fails, Sailfish exits the native process or aborts the WebAssembly instance. </p>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
+<a id="ga5f51d10295de59ad4b444454ab6a39c7" name="ga5f51d10295de59ad4b444454ab6a39c7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5f51d10295de59ad4b444454ab6a39c7">&#9670;&#160;</a></span>sfpool_contains()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int sfpool_contains </td>
+          <td>(</td>
+          <td class="paramtype">void *restrict</td>          <td class="paramname"><span class="paramname"><em>opaque</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const void *</td>          <td class="paramname"><span class="paramname"><em>ptr</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Checks if a pointer is the start of a live block in this pool. </p>
+<p>A raw pointer carries no allocation generation. If an address is reused, the caller must discard all pointers from the former allocation.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
+    <tr><td class="paramname">ptr</td><td>Pointer to check. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>1 if the pointer is the start of a live block, 0 otherwise. </dd></dl>
+
+</div>
+</div>
+<a id="ga58b2a76eba76f61d05e8ca1ab37326fc" name="ga58b2a76eba76f61d05e8ca1ab37326fc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga58b2a76eba76f61d05e8ca1ab37326fc">&#9670;&#160;</a></span>sfpool_free()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void sfpool_free </td>
+          <td>(</td>
+          <td class="paramtype">void *restrict</td>          <td class="paramname"><span class="paramname"><em>opaque</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ptr</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Overwrites a whole block twice with fresh random bytes before reuse. </p>
+<p>Pass the start of a live block from this pool. NULL, interior pointers and foreign addresses have no effect. Discard all aliases after release.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
+    <tr><td class="paramname">ptr</td><td>Pointer to the memory block to free. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ga101291c577ec8ff1404a37ea9495f78a" name="ga101291c577ec8ff1404a37ea9495f78a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga101291c577ec8ff1404a37ea9495f78a">&#9670;&#160;</a></span>sfpool_init()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t sfpool_init </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *</td>          <td class="paramname"><span class="paramname"><em>pool</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>nmemb</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>blocksize</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reserves a fixed number of equal-sized blocks. </p>
+<p>The payload must fit in <span class="tt">UINT32_MAX</span> bytes. Allow an extra four bytes per block and <span class="tt">ptr_align</span> bytes per pool. Call <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Overwrites the entire pool twice and releases its storage.">sfpool_teardown()</a> before reusing a pool structure. Reinitializing it would lose the old buffer.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pool</td><td>Pointer to the memory pool structure to initialize. </td></tr>
+    <tr><td class="paramname">nmemb</td><td>Maximum simultaneous allocations, at least one. </td></tr>
+    <tr><td class="paramname">blocksize</td><td>Power of two in bytes, at least <span class="tt">sizeof(void *)</span>. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Payload size in bytes, or zero for invalid sizes, an unavailable random source or allocation failure. </dd></dl>
+
+</div>
+</div>
+<a id="ga8015f579ce2426844646207817574364" name="ga8015f579ce2426844646207817574364"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga8015f579ce2426844646207817574364">&#9670;&#160;</a></span>sfpool_malloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * sfpool_malloc </td>
+          <td>(</td>
+          <td class="paramtype">void *restrict</td>          <td class="paramname"><span class="paramname"><em>opaque</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Takes one block from the pool. </p>
+<p>Initialize the requested bytes before reading them. The block may still contain a free-list pointer. Release it with <a class="el" href="#ga58b2a76eba76f61d05e8ca1ab37326fc" title="Overwrites a whole block twice with fresh random bytes before reuse.">sfpool_free()</a>. Zero, oversize and exhausted requests return NULL.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
+    <tr><td class="paramname">size</td><td>Size of the memory block to allocate. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Pointer to the allocated memory block, or NULL on failure. </dd></dl>
+
+</div>
+</div>
+<a id="gac38a06537dc4a112bef182160fd4879f" name="gac38a06537dc4a112bef182160fd4879f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gac38a06537dc4a112bef182160fd4879f">&#9670;&#160;</a></span>sfpool_realloc()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void * sfpool_realloc </td>
+          <td>(</td>
+          <td class="paramtype">void *restrict</td>          <td class="paramname"><span class="paramname"><em>opaque</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>ptr</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const size_t</td>          <td class="paramname"><span class="paramname"><em>size</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Resizes a live block in place. </p>
+<p>Passing NULL as the old pointer is equivalent to sfpool_malloc. A zero size releases a live block and returns NULL. Resizing within the block's capacity keeps the same address. Shrinking overwrites the retired tail twice and preserves the live prefix. Newly exposed bytes on growth are unspecified. If growth exceeds the block size, the allocation and its bytes are retained and NULL is returned.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">opaque</td><td>Pointer to the memory pool structure. </td></tr>
+    <tr><td class="paramname">ptr</td><td>Pointer to the memory block to reallocate. </td></tr>
+    <tr><td class="paramname">size</td><td>New size of the memory block. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A block pointer on success, NULL on failure or release. </dd></dl>
+
+</div>
+</div>
+<a id="ga5490f42a356a4e9be8c3023feef5b394" name="ga5490f42a356a4e9be8c3023feef5b394"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5490f42a356a4e9be8c3023feef5b394">&#9670;&#160;</a></span>sfpool_status()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void sfpool_status </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *restrict</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Prints block count, block size and enabled profiling counters to stderr. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">p</td><td>Pointer to the memory pool structure. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="gac745cb58f22d15fccbde847d3a9b1047" name="gac745cb58f22d15fccbde847d3a9b1047"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gac745cb58f22d15fccbde847d3a9b1047">&#9670;&#160;</a></span>sfpool_teardown()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void sfpool_teardown </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *restrict</td>          <td class="paramname"><span class="paramname"><em>pool</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Overwrites the entire pool twice and releases its storage. </p>
+<p>Stop all users first. Teardown invalidates every outstanding block. Both passes cover live and free blocks, the size table and padding. Passing NULL or a pool that was torn down or failed initialization is safe.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pool</td><td>Pointer to the memory pool structure to tear down. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 </div><!-- contents -->
-<!-- start footer part -->
-<hr class="footer"/><address class="footer"><small>
-Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0
-</small></address>
 </div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
 </body>
 </html>

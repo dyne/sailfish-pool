@@ -1,32 +1,26 @@
 /* SPDX-FileCopyrightText: 2025 Dyne.org foundation */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
-#navrow1 {
-    display: none;
-}
-.headertitle {
-	display: none;
-}
-div.header {
-    display: none;
-}
-a, .contents a:visited {
-	color: #11e0ff;
-	font-weight: bold;
+#projectalign {
+    padding-right: 84px;
 }
 
-div#main-nav {
-	display: none;
+div.contents {
+    max-width: 76ch;
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+    line-height: 1.55;
 }
 
-.sm-dox {
-    display: none;
-}
-.sm {
-    display: none;
-}
-/* Make images responsive */
-img {
+div.contents img {
     max-width: 100%;
     height: auto;
+}
+
+div.contents table.markdownTable {
+    width: 100%;
+}
+
+div.contents .fragment {
+    overflow-x: auto;
 }

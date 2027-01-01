@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['measured_20release_20cost_0',['Measured release cost',['../index.html#autotoc_md5',1,'']]],
-  ['migrating_20from_20heap_20fallback_1',['Migrating from heap fallback',['../index.html#autotoc_md6',1,'']]]
+  ['reference_20and_20tests_0',['Reference and tests',['../index.html#autotoc_md4',1,'']]],
+  ['runtime_1',['Check the runtime',['../index.html#autotoc_md3',1,'']]]
 ];

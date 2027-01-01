@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['intended_20use_20case_0',['Intended use case',['../index.html#autotoc_md1',1,'']]]
+  ['pool_0',['Sailfish Pool',['../index.html',1,'']]],
+  ['pool_1',['Size the pool',['../index.html#autotoc_md1',1,'']]]
 ];
