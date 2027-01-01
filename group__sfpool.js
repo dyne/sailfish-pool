@@ -6,5 +6,6 @@ var group__sfpool =
     [ "sfpool_malloc", "group__sfpool.html#ga8015f579ce2426844646207817574364", null ],
     [ "sfpool_realloc", "group__sfpool.html#gac38a06537dc4a112bef182160fd4879f", null ],
     [ "sfpool_status", "group__sfpool.html#ga5490f42a356a4e9be8c3023feef5b394", null ],
-    [ "sfpool_teardown", "group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047", null ]
+    [ "sfpool_teardown", "group__sfpool.html#gac745cb58f22d15fccbde847d3a9b1047", null ],
+    [ "sfpool_wipe", "group__sfpool.html#ga27057df826f0ded05cd9e9671c8ffcc6", null ]
 ];

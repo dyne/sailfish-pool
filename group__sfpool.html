@@ -115,8 +115,10 @@ $(function(){initNavTree('group__sfpool.html','',''); });
 Functions</h2></td></tr>
 <tr class="memitem:ga101291c577ec8ff1404a37ea9495f78a" id="r_ga101291c577ec8ff1404a37ea9495f78a"><td class="memItemLeft" align="right" valign="top">static size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga101291c577ec8ff1404a37ea9495f78a">sfpool_init</a> (sfpool_t *pool, size_t nmemb, size_t blocksize)</td></tr>
 <tr class="memdesc:ga101291c577ec8ff1404a37ea9495f78a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserves a fixed number of equal-sized blocks.  <br /></td></tr>
+<tr class="memitem:ga27057df826f0ded05cd9e9671c8ffcc6" id="r_ga27057df826f0ded05cd9e9671c8ffcc6"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga27057df826f0ded05cd9e9671c8ffcc6">sfpool_wipe</a> (sfpool_t *restrict pool)</td></tr>
+<tr class="memdesc:ga27057df826f0ded05cd9e9671c8ffcc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wipes the pool before process exit without freeing its buffer.  <br /></td></tr>
 <tr class="memitem:gac745cb58f22d15fccbde847d3a9b1047" id="r_gac745cb58f22d15fccbde847d3a9b1047"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047">sfpool_teardown</a> (sfpool_t *restrict pool)</td></tr>
-<tr class="memdesc:gac745cb58f22d15fccbde847d3a9b1047"><td class="mdescLeft">&#160;</td><td class="mdescRight">Overwrites the entire pool twice and releases its storage.  <br /></td></tr>
+<tr class="memdesc:gac745cb58f22d15fccbde847d3a9b1047"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wipes the entire pool and releases its buffer.  <br /></td></tr>
 <tr class="memitem:ga8015f579ce2426844646207817574364" id="r_ga8015f579ce2426844646207817574364"><td class="memItemLeft" align="right" valign="top">static void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga8015f579ce2426844646207817574364">sfpool_malloc</a> (void *restrict opaque, const size_t size)</td></tr>
 <tr class="memdesc:ga8015f579ce2426844646207817574364"><td class="mdescLeft">&#160;</td><td class="mdescRight">Takes one block from the pool.  <br /></td></tr>
 <tr class="memitem:ga58b2a76eba76f61d05e8ca1ab37326fc" id="r_ga58b2a76eba76f61d05e8ca1ab37326fc"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga58b2a76eba76f61d05e8ca1ab37326fc">sfpool_free</a> (void *restrict opaque, void *ptr)</td></tr>
@@ -129,7 +131,7 @@ Functions</h2></td></tr>
 <tr class="memdesc:ga5490f42a356a4e9be8c3023feef5b394"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints block count, block size and enabled profiling counters to stderr.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<p>Keep one pool per thread or serialize access. Each request uses one block. There is no heap fallback. Keep the system random source available through teardown. If an overwrite fails, Sailfish exits the native process or aborts the WebAssembly instance. </p>
+<p>Keep each initialized sfpool_t at its original address. Pass a pointer to it instead of copying it. Use one pool per thread or serialize access. Each request uses one block. There is no heap fallback. Keep the system random source available through teardown. If an overwrite fails, Sailfish exits the native process or aborts the WebAssembly instance. </p>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="ga5f51d10295de59ad4b444454ab6a39c7" name="ga5f51d10295de59ad4b444454ab6a39c7"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga5f51d10295de59ad4b444454ab6a39c7">&#9670;&#160;</a></span>sfpool_contains()</h2>
@@ -243,7 +245,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Reserves a fixed number of equal-sized blocks. </p>
-<p>The payload must fit in <span class="tt">UINT32_MAX</span> bytes. Allow an extra four bytes per block and <span class="tt">ptr_align</span> bytes per pool. Call <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Overwrites the entire pool twice and releases its storage.">sfpool_teardown()</a> before reusing a pool structure. Reinitializing it would lose the old buffer.</p>
+<p>The payload must fit in <span class="tt">UINT32_MAX</span> bytes. Allow an extra four bytes per block and <span class="tt">ptr_align</span> bytes per pool. Call <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown()</a> before reusing a pool structure. Reinitializing it would lose the old buffer.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">pool</td><td>Pointer to the memory pool structure to initialize. </td></tr>
@@ -398,11 +400,46 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Overwrites the entire pool twice and releases its storage. </p>
-<p>Stop all users first. Teardown invalidates every outstanding block. Both passes cover live and free blocks, the size table and padding. Passing NULL or a pool that was torn down or failed initialization is safe.</p>
+<p>Wipes the entire pool and releases its buffer. </p>
+<p>Stop all users first. Teardown automatically wipes the pool before releasing storage. There is no need to call <a class="el" href="#ga27057df826f0ded05cd9e9671c8ffcc6" title="Wipes the pool before process exit without freeing its buffer.">sfpool_wipe()</a> first. A previously wiped pool is released without another overwrite. Passing NULL or a pool that was torn down or failed initialization is safe.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">pool</td><td>Pointer to the memory pool structure to tear down. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="ga27057df826f0ded05cd9e9671c8ffcc6" name="ga27057df826f0ded05cd9e9671c8ffcc6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga27057df826f0ded05cd9e9671c8ffcc6">&#9670;&#160;</a></span>sfpool_wipe()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void sfpool_wipe </td>
+          <td>(</td>
+          <td class="paramtype">sfpool_t *restrict</td>          <td class="paramname"><span class="paramname"><em>pool</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Wipes the pool before process exit without freeing its buffer. </p>
+<p>Use this when the process can overwrite memory but cannot release it. Stop all users first. Two random passes cover every block, the size table and padding. All block pointers become invalid. The pool rejects further allocations. Only <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown()</a> can release the buffer.</p>
+<p>Normally call <a class="el" href="#gac745cb58f22d15fccbde847d3a9b1047" title="Wipes the entire pool and releases its buffer.">sfpool_teardown()</a> alone. It already calls <a class="el" href="#ga27057df826f0ded05cd9e9671c8ffcc6" title="Wipes the pool before process exit without freeing its buffer.">sfpool_wipe()</a>. NULL, zero-initialized, failed, wiped and torn-down pools are ignored. The pool structure itself must still exist.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pool</td><td>Original pool structure, or NULL. </td></tr>
   </table>
   </dd>
 </dl>
