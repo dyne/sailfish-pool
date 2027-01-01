@@ -10,6 +10,8 @@ twice with fresh random bytes before it can be reused.
 **Upgrading?** Sailfish no longer falls back to the heap. Check for `NULL`
 when a request exceeds the block size or the pool is full. Always resize
 and free a block through the pool that allocated it.
+Rebuild all code that uses `sfpool_t` and keep initialized pools at a
+fixed address.
 
 ## Allocate a session key
 
@@ -22,7 +24,7 @@ eight 32-byte slots.
 #include "sfpool.h"
 
 int main(void) {
-    sfpool_t pool;
+    sfpool_t pool = {0};
     if (!sfpool_init(&pool, 8, 32)) return EXIT_FAILURE;
 
     uint8_t *key = sfpool_malloc(&pool, 32);
@@ -60,13 +62,12 @@ also take longer to wipe.
 
 - Write directly into the block. Initialize every byte you read, including
   any bytes added by a resize. New storage can contain a free-list pointer.
-- Use one pool per thread or serialize access. Keep the pool alive until
-  every user has finished.
+- Use one pool per thread or serialize access. Keep the initialized
+  `sfpool_t` at its original address. Pass a pointer to it. Sailfish
+  rejects copies of the pool structure.
 - Free each block as soon as you finish with it. Discard all pointers to it.
   `sfpool_contains` checks whether an address starts a live block. It cannot
   tell whether that address has been reused.
-- Call `sfpool_teardown` on every exit path after setup. It overwrites the
-  whole allocation twice, including live blocks, metadata and padding.
 
 | Request | Result |
 | --- | --- |
@@ -78,6 +79,23 @@ also take longer to wipe.
 | Resize a live block to zero | Frees the block and returns `NULL` |
 
 For a nonzero resize, check the result before replacing your pointer.
+
+## Wipe or release the pool
+
+**Normally, call `sfpool_teardown(&pool)` alone.** It automatically wipes
+every block, the size table and padding twice with fresh random bytes,
+then releases the buffer. You don't need to call `sfpool_wipe` first.
+
+Use `sfpool_wipe(&pool)` just before process exit if your sandbox allows
+overwrites but forbids releasing memory. It performs the same wipe and
+leaves the buffer allocated. The pool can no longer serve requests.
+If execution continues, call `sfpool_teardown` to release the buffer
+before reinitializing the pool.
+
+Stop all users first. Discard every block pointer after either call.
+Both calls tolerate `NULL`, a zero-initialized pool, failed initialization
+and repeated cleanup. Keep the pool structure alive until cleanup finishes.
+Never free or unmap its buffer yourself.
 
 ## Check the runtime
 
@@ -94,9 +112,11 @@ an aborted instance.
 | Windows | CNG via BCrypt | Unlocked |
 | Emscripten | Node.js `crypto.randomFillSync` with CommonJS, otherwise Web Crypto | Unlocked |
 
-Successful setup does not guarantee locked pages. Sailfish can only wipe
-the bytes it owns. Copies in swap, logs, temporary buffers or other parts
-of your application may survive. A WebAssembly host can read linear memory.
+Page locking aims to keep memory out of swap. Successful setup does not
+guarantee locked pages. Other code in your process can read the pool
+while it is mapped. Sailfish can only wipe the bytes it owns. Copies in
+swap, logs, temporary buffers or other parts of your application may
+survive. A WebAssembly host can read linear memory.
 
 ## Reference and tests
 

@@ -90,6 +90,42 @@ static void test_init_validation(void) {
   sfpool_teardown(&valid_pool);
 }
 
+static void test_wipe(void) {
+  sfpool_t pool = {0};
+  sfpool_wipe(NULL);
+  sfpool_wipe(&pool);
+  assert(sfpool_init(&pool, 0, 32) == 0);
+  sfpool_wipe(&pool);
+
+  assert(sfpool_init(&pool, 2, 32) == 64);
+  uint8_t *block = sfpool_malloc(&pool, 32);
+  assert(block != NULL);
+  memset(block, 0x37, 32);
+  sfpool_t copy = pool;
+  sfpool_wipe(&copy);
+  sfpool_teardown(&copy);
+  assert(!sfpool_contains(&copy, block) && !sfpool_malloc(&copy, 1));
+  assert(sfpool_contains(&pool, block));
+  for (size_t i = 0; i < 32; ++i) assert(block[i] == 0x37);
+
+  uint8_t *buffer = pool.buffer;
+  sfpool_wipe(&pool);
+  assert(pool.buffer == buffer && !pool.data && !pool.free_list);
+  assert(!sfpool_contains(&pool, block) && !sfpool_malloc(&pool, 1));
+  assert(!sfpool_realloc(&pool, block, 8));
+  sfpool_free(&pool, block);
+  sfpool_wipe(&pool);
+  sfpool_teardown(&pool);
+  assert(!pool.buffer);
+  sfpool_wipe(&pool);
+  sfpool_teardown(&pool);
+  sfpool_wipe(&copy);
+  sfpool_teardown(&copy);
+  assert(sfpool_init(&pool, 1, 32) == 32);
+  sfpool_teardown(&pool);
+  sfpool_wipe(&pool);
+}
+
 // Replay the same requests on every platform, independent of libc's rand().
 // Two blocks per pool and a third request slot let us test exhaustion.
 static void test_pool_trace(void) {
@@ -164,6 +200,7 @@ int main(int argc, char **argv) {
   if(!blocksize) blocksize = 256;
 
   test_init_validation();
+  test_wipe();
   test_pool_trace();
   if (sfpool_init(&pool, blocknum, blocksize) == 0) {
     fprintf(stderr, "Sailfish Pool initialization failed (%d blocks of %d bytes).\n",
