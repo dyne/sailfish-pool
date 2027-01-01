@@ -63,6 +63,18 @@ jobs:
       run: |
         make check-lua ${{ matrix.command }} > /dev/null
 
+  android-build:
+    name: Android API 21 and 28 build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Link the allocator tests with both Android random sources
+        run: |
+          bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for api in 21 28; do
+            "$bin/aarch64-linux-android${api}-clang" -I. sfpool_test.c -o "sfpool_test-$api"
+          done
+
   win-native-test:
     name: 🪟 Windows test
     needs: [reuse, c-lint]
