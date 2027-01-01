@@ -44,7 +44,9 @@
 #include <unistd.h> // for geteuid to switch protected memory map
 #include <sys/resource.h>
 #include <sys/mman.h>
-#if defined(__linux__) || defined(__APPLE__) || defined(__sun)
+#if defined(__APPLE__)
+#include <CommonCrypto/CommonRandom.h>
+#elif defined(__linux__) || defined(__sun)
 #include <sys/random.h>
 #endif
 #endif
@@ -137,6 +139,9 @@ static inline bool sfutil_random_fill(uint8_t *dst, size_t size) {
       return 0;
     }
   }, dst, size) != 0;
+#elif defined(__APPLE__)
+  // CommonCrypto is available on both macOS and iOS.
+  return CCRandomGenerateBytes(dst, size) == kCCSuccess;
 #else
   while (size != 0) {
 #if defined(_WIN32)

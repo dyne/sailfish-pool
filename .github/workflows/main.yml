@@ -85,6 +85,8 @@ jobs:
         run: |
           make CC=clang CFLAGS="-g"
           time ./sfpool_test 1024 128
+      - name: Check the header against the iPhone SDK
+        run: xcrun --sdk iphoneos clang -target arm64-apple-ios -fsyntax-only -x c sfpool.h
 
   arm32-test:
     name: 🦾 ARM32 test
